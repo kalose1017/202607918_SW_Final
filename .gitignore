@@ -30,5 +30,7 @@ coverage/
 .vs/
 .idea/
 .vscode/
+# Office 문서를 열 때 생기는 임시 잠금 파일
+~$*
 Debug/
 Release/
