@@ -1,5 +1,6 @@
 """도메인 포트(인터페이스). 서비스는 이 인터페이스에만 의존하고, 구현은 infra 계층이 맡습니다."""
 
+from dataclasses import dataclass
 from datetime import datetime
 from types import TracebackType
 from typing import Protocol, Self
@@ -17,7 +18,7 @@ from app.domain.entities import (
     TestResult,
     User,
 )
-from app.domain.enums import FeedbackStatus, Role
+from app.domain.enums import FeedbackStatus, Language, Role, Verdict
 
 
 class UserRepository(Protocol):
@@ -28,6 +29,8 @@ class UserRepository(Protocol):
     def get_by_username(self, username: str) -> User | None: ...
 
     def list_by_role(self, role: Role) -> list[User]: ...
+
+    def list_all(self) -> list[User]: ...
 
 
 class CourseRepository(Protocol):
@@ -44,6 +47,10 @@ class CourseRepository(Protocol):
     def is_enrolled(self, course_id: int, user_id: int) -> bool: ...
 
     def list_for_student(self, user_id: int) -> list[Course]: ...
+
+    def list_all(self) -> list[Course]: ...
+
+    def list_student_ids(self, course_id: int) -> list[int]: ...
 
 
 class AssignmentRepository(Protocol):
@@ -142,16 +149,99 @@ class EvaluationRepository(Protocol):
     def list_results(self, run_id: int) -> list[EvalResult]: ...
 
 
+# ───────────── 코드 실행(채점 샌드박스) ─────────────
+
+
+@dataclass(frozen=True, slots=True)
+class CaseOutcome:
+    """테스트케이스 하나를 실행한 결과. 정답 비교(AC/WA)는 채점 서비스가 합니다.
+
+    failure가 None이면 정상 종료이고, 아니면 RE·TLE·MLE·OLE 중 하나입니다.
+    """
+
+    test_case_id: int
+    stdout: str
+    stderr: str
+    time_ms: int | None
+    failure: Verdict | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RunResult:
+    compiled: bool
+    compile_output: str
+    outcomes: list[CaseOutcome]
+
+
+class CodeRunner(Protocol):
+    """학생 코드를 컴파일하고 과제의 테스트케이스 입력으로 실행합니다.
+
+    M3는 가짜 구현(FakeCodeRunner), M4는 Docker 샌드박스 구현을 사용합니다.
+    실행 환경 자체의 문제(예: Docker 연결 실패)는 예외로 알립니다.
+    """
+
+    def run(self, assignment: Assignment, language: Language, source_code: str) -> RunResult: ...
+
+
+# ───────────── 시간·보안 ─────────────
+
+
+class Clock(Protocol):
+    """현재 시각(UTC). 테스트에서는 고정 시각을 돌려주는 Fake로 바꿉니다. (코딩 규칙 8.3)"""
+
+    def now(self) -> datetime: ...
+
+
+class PasswordHasher(Protocol):
+    def hash(self, plain: str) -> str: ...
+
+    def verify(self, plain: str, hashed: str) -> bool: ...
+
+
+@dataclass(frozen=True, slots=True)
+class IssuedToken:
+    access_token: str
+    expires_in: int  # 초 단위
+
+
+@dataclass(frozen=True, slots=True)
+class TokenClaims:
+    user_id: int
+    role: Role
+
+
+class TokenService(Protocol):
+    def issue(self, user_id: int, role: Role) -> IssuedToken: ...
+
+    def decode(self, token: str) -> TokenClaims:
+        """서명과 만료를 확인합니다. 실패하면 UnauthorizedError를 던집니다."""
+        ...
+
+
 class UnitOfWork(Protocol):
     """트랜잭션 경계. 서비스의 유스케이스 하나가 UnitOfWork 하나를 사용합니다. (코딩 규칙 6.5)"""
 
-    users: UserRepository
-    courses: CourseRepository
-    assignments: AssignmentRepository
-    submissions: SubmissionRepository
-    feedbacks: FeedbackRepository
-    reviews: ReviewRepository
-    evaluations: EvaluationRepository
+    # 읽기 전용 속성으로 선언해 구현체가 각 저장소의 구체 타입을 가질 수 있게 합니다.
+    @property
+    def users(self) -> UserRepository: ...
+
+    @property
+    def courses(self) -> CourseRepository: ...
+
+    @property
+    def assignments(self) -> AssignmentRepository: ...
+
+    @property
+    def submissions(self) -> SubmissionRepository: ...
+
+    @property
+    def feedbacks(self) -> FeedbackRepository: ...
+
+    @property
+    def reviews(self) -> ReviewRepository: ...
+
+    @property
+    def evaluations(self) -> EvaluationRepository: ...
 
     def __enter__(self) -> Self: ...
 

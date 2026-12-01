@@ -17,6 +17,19 @@ export class ApiError extends Error {
   }
 }
 
+// 로그인한 사용자의 토큰. AuthProvider가 로그인·로그아웃 때 바꿉니다.
+let authToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setAuthToken(token: string | null): void {
+  authToken = token;
+}
+
+/** 토큰이 만료되는 등 401을 받으면 호출할 함수(보통 로그아웃)를 등록합니다. */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
+}
+
 function isErrorResponse(value: unknown): value is ErrorResponse {
   return (
     typeof value === 'object' &&
@@ -33,7 +46,7 @@ function isErrorResponse(value: unknown): value is ErrorResponse {
 export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
-  token?: string,
+  token: string | null = authToken,
 ): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
@@ -53,6 +66,9 @@ export async function apiFetch<T>(
     } catch {
       // 본문이 JSON이 아니면 상태 코드로만 오류를 만듭니다.
     }
+    if (response.status === 401 && token && unauthorizedHandler) {
+      unauthorizedHandler();
+    }
     if (isErrorResponse(body)) {
       throw new ApiError(response.status, body.error.code, body.error.message, body.error.detail);
     }
@@ -63,4 +79,9 @@ export async function apiFetch<T>(
     return undefined as T;
   }
   return (await response.json()) as T;
+}
+
+/** JSON 본문을 보내는 요청 옵션을 만듭니다. */
+export function jsonBody(method: string, body: unknown): RequestInit {
+  return { method, body: JSON.stringify(body) };
 }

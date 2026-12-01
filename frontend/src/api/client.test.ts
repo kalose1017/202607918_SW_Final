@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch } from './client';
+import { ApiError, apiFetch, setUnauthorizedHandler } from './client';
 
 describe('apiFetch', () => {
   afterEach(() => {
@@ -38,6 +38,23 @@ describe('apiFetch', () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBe(502);
+  });
+
+  it('토큰을 보낸 요청이 401을 받으면 등록한 처리 함수를 부릅니다', async () => {
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    const body = { error: { code: 'TOKEN_EXPIRED', message: '만료', detail: null } };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 401 })),
+    );
+
+    await expect(apiFetch('/api/x', {}, 'old-token')).rejects.toMatchObject({ status: 401 });
+    await expect(apiFetch('/api/login', {}, null)).rejects.toMatchObject({ status: 401 });
+
+    // 토큰 없이 보낸 로그인 실패는 로그아웃 처리 대상이 아닙니다.
+    expect(handler).toHaveBeenCalledTimes(1);
+    setUnauthorizedHandler(null);
   });
 
   it('204 응답은 undefined를 돌려줍니다', async () => {

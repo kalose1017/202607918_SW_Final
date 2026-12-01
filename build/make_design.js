@@ -202,9 +202,9 @@ s5.push(table([1800, 3200, 4026], ["테이블", "역할", "핵심 컬럼·제약
   ["users", "학생·교수·관리자 계정", "username UNIQUE, role CHECK(STUDENT, INSTRUCTOR, ADMIN), password_hash"],
   ["courses", "과목", "code UNIQUE, instructor_id → users"],
   ["enrollments", "수강 관계(N:M 해소)", "PK(course_id, user_id)"],
-  ["assignments", "과제와 채점 정책", "languages, time_limit_ms, memory_limit_mb, max_attempts, due_at, review_mode"],
+  ["assignments", "과제와 채점 정책", "languages, time_limit_ms, memory_limit_mb, max_attempts, due_at, review_mode, reference_solution(모범 답안, 정답 유출 검사용, 학생 응답에 미포함)"],
   ["test_cases", "과제별 테스트케이스", "weight, is_hidden, expected_output"],
-  ["submissions", "학생 제출과 상태·점수", "status CHECK(QUEUED, RUNNING, GRADED, ERROR), attempt_no"],
+  ["submissions", "학생 제출과 상태·점수", "status CHECK(QUEUED, RUNNING, GRADED, ERROR), attempt_no, started_at(채점 시작 시각, 멈춘 작업 복구용)"],
   ["test_results", "테스트별 판정 결과", "verdict CHECK(AC, WA, CE, RE, TLE, MLE, OLE), time_ms, points"],
   ["feedbacks", "AI 피드백(버전별)", "content_json, confidence, verification_json, status CHECK(PENDING, VERIFIED, NEEDS_REVIEW, APPROVED, REJECTED, FALLBACK, UNAVAILABLE)"],
   ["reviews", "교수 검토 이력", "decision CHECK(APPROVE, EDIT_APPROVE, REJECT), edited_content"],
@@ -346,12 +346,12 @@ s6.push(table([2000, 2600, 4426], ["요구사항 구분", "설계 요소", "근�
 ], { bold: [0], size: 17 }));
 
 s6.push(H1("11. 문서 이력"));
-s6.push(table([1200, 1800, 6026], ["버전", "일자", "변경 내용"], [["1.0", "2026-11-30", "최초 작성"], ["1.1", "2026-11-30", "문서 문체를 존댓말로 통일하고 표지의 작성자 항목을 학번_이름으로 변경"]], { center: [0, 1] }));
+s6.push(table([1200, 1800, 6026], ["버전", "일자", "변경 내용"], [["1.0", "2026-11-30", "최초 작성"], ["1.1", "2026-11-30", "문서 문체를 존댓말로 통일하고 표지의 작성자 항목을 학번_이름으로 변경"], ["1.2", "2026-12-01", "구현(M1) 반영: ERD와 테이블 설명에 assignments.reference_solution, submissions.started_at 컬럼 추가"]], { center: [0, 1] }));
 
 const coverChildren = cover(TITLE, SUB, [
   ["문서명", TITLE],
   ["프로젝트", SUB],
-  ["문서 버전", "1.1"],
+  ["문서 버전", "1.2"],
   ["작성일", "2026-11-30"],
   ["학번_이름", "202607918_이지호"],
   ["관련 문서", "요구사항 정의서 v1.1, 클래스 다이어그램"],

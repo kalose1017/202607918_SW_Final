@@ -37,7 +37,7 @@ table("assignments", 11.6, 14.5, [("PK", "id", "INTEGER"), ("FK", "course_id", "
                                   ("", "description", "TEXT"), ("", "languages", "TEXT"),
                                   ("", "time_limit_ms", "INTEGER"), ("", "memory_limit_mb", "INTEGER"),
                                   ("", "max_attempts", "INTEGER"), ("", "due_at", "DATETIME"),
-                                  ("", "review_mode", "TEXT")])
+                                  ("", "review_mode", "TEXT"), ("", "reference_solution", "TEXT")])
 table("test_cases", 17.2, 14.5, [("PK", "id", "INTEGER"), ("FK", "assignment_id", "INTEGER"), ("", "name", "TEXT"),
                                  ("", "input_data", "TEXT"), ("", "expected_output", "TEXT"),
                                  ("", "weight", "INTEGER"), ("", "is_hidden", "BOOLEAN")])
@@ -46,12 +46,13 @@ table("enrollments", 3.2, 9.8, [("PK,FK", "course_id", "INTEGER"), ("PK,FK", "us
 table("submissions", 11.6, 8.3, [("PK", "id", "INTEGER"), ("FK", "assignment_id", "INTEGER"),
                                  ("FK", "student_id", "INTEGER"), ("", "language", "TEXT"),
                                  ("", "source_code", "TEXT"), ("", "status", "TEXT"), ("", "score", "REAL"),
-                                 ("", "attempt_no", "INTEGER"), ("", "submitted_at", "DATETIME")])
+                                 ("", "attempt_no", "INTEGER"), ("", "submitted_at", "DATETIME"),
+                                 ("", "started_at", "DATETIME")])
 table("test_results", 17.2, 9.5, [("PK", "id", "INTEGER"), ("FK", "submission_id", "INTEGER"),
                                   ("FK", "test_case_id", "INTEGER"), ("", "verdict", "TEXT"),
                                   ("", "actual_output", "TEXT"), ("", "stderr", "TEXT"),
                                   ("", "time_ms", "INTEGER"), ("", "points", "REAL")])
-table("feedbacks", 11.6, 3.0, [("PK", "id", "INTEGER"), ("FK", "submission_id", "INTEGER"),
+table("feedbacks", 11.6, 2.5, [("PK", "id", "INTEGER"), ("FK", "submission_id", "INTEGER"),
                                ("", "version", "INTEGER"), ("", "content_json", "TEXT"), ("", "model", "TEXT"),
                                ("", "confidence", "REAL"), ("", "verification_json", "TEXT"),
                                ("", "status", "TEXT"), ("", "published_at", "DATETIME")], "teal")
@@ -65,7 +66,7 @@ table("eval_cases", 17.2, 5.0, [("PK", "id", "INTEGER"), ("FK", "submission_id",
 table("eval_results", 17.2, -0.3, [("PK", "id", "INTEGER"), ("FK", "run_id", "INTEGER"),
                                    ("FK", "case_id", "INTEGER"), ("", "diagnosis_correct", "BOOLEAN"),
                                    ("", "citation_valid", "BOOLEAN"), ("", "leaked", "BOOLEAN")], "teal")
-table("eval_runs", 11.6, -2.0, [("PK", "id", "INTEGER"), ("", "started_at", "DATETIME"), ("", "model", "TEXT"),
+table("eval_runs", 11.6, -2.3, [("PK", "id", "INTEGER"), ("", "started_at", "DATETIME"), ("", "model", "TEXT"),
                                 ("", "prompt_version", "TEXT"), ("", "diagnosis_accuracy", "REAL"),
                                 ("", "citation_accuracy", "REAL"), ("", "leak_rate", "REAL")], "teal")
 
@@ -91,10 +92,10 @@ conn([(10.4, Y), (11.6, Y)])                                # courses 1:N assign
 conn([(16.0, Y), (17.2, Y)])                                # assignments 1:N test_cases
 conn([(2.1, 11.43), (2.1, 8.9), (3.2, 8.9)])                # users 1:N enrollments
 conn([(7.0, 12.27), (7.0, 9.8)])                            # courses 1:N enrollments
-conn([(13.8, 9.75), (13.8, 8.3)])                           # assignments 1:N submissions
+conn([(13.8, 9.33), (13.8, 8.3)])                           # assignments 1:N submissions
 conn([(1.5, 11.43), (1.5, 4.6), (11.6, 4.6)])               # users 1:N submissions (학생)
 conn([(0.9, 11.43), (0.9, 1.0), (6.0, 1.0)])                # users 1:N reviews (검토자)
-conn([(13.8, 3.97), (13.8, 3.0)])                           # submissions 1:N feedbacks
+conn([(13.8, 3.55), (13.8, 2.5)])                           # submissions 1:N feedbacks
 conn([(11.6, 1.5), (10.4, 1.5)])                            # feedbacks 1:N reviews
 conn([(16.0, 6.5), (17.2, 6.5)])                            # submissions 1:N test_results
 conn([(19.4, 11.01), (19.4, 9.5)])                          # test_cases 1:N test_results
@@ -104,7 +105,7 @@ conn([(16.0, -2.9), (17.2, -2.9)])                          # eval_runs 1:N eval
 
 # 관계 이름 라벨
 for x, y, s in [(5.4, 14.2, "지도"), (11.0, 14.2, "포함"), (16.6, 14.2, "검증"),
-                (14.3, 9.03, "제출"), (15.2, 3.5, "AI 피드백"), (10.9, 2.0, "검토"),
+                (14.3, 8.8, "제출"), (14.75, 3.02, "AI 피드백"), (10.9, 2.0, "검토"),
                 (19.9, 10.25, "결과"), (16.6, 6.95, "채점"), (16.6, 4.85, "평가용")]:
     ax.text(x, y, s, ha="center", va="center", fontsize=8, color=C["gray"], style="italic", zorder=6)
 ax.text(1.9, 6.0, "학생(제출)", fontsize=8, color=C["gray"], style="italic", rotation=90, va="center", ha="center")

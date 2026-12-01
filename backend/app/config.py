@@ -21,14 +21,19 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = Field(default=60, ge=1)
 
+    # 채점 워커. fake는 실제로 실행하지 않는 가짜 채점기(M3), docker는 샌드박스 채점(M4)입니다.
+    grader: Literal["fake"] = "fake"
+    worker_poll_seconds: float = Field(default=1.0, gt=0, le=60)
+    grading_timeout_seconds: int = Field(default=300, ge=10)
+
     # M5에서 사용합니다. 키가 없으면 규칙 기반 피드백으로 동작합니다.
     anthropic_api_key: SecretStr | None = None
 
     @field_validator("jwt_secret")
     @classmethod
     def _check_jwt_secret_length(cls, value: SecretStr) -> SecretStr:
-        if len(value.get_secret_value()) < 16:
-            raise ValueError("jwt_secret은 16자 이상이어야 합니다.")
+        if len(value.get_secret_value()) < 32:
+            raise ValueError("jwt_secret은 32자 이상이어야 합니다(HS256 권장 키 길이).")
         return value
 
 

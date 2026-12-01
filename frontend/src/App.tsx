@@ -1,34 +1,113 @@
-import { useEffect, useState } from 'react';
-import { getHealth } from './api/health';
-import type { HealthRead } from './types/api';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './components/AuthProvider';
+import { Layout } from './components/Layout';
+import { RequireAuth } from './components/RequireAuth';
+import { useAuth } from './hooks/useAuth';
+import { AdminUsersPage } from './pages/AdminUsersPage';
+import { AssignmentDetailPage } from './pages/AssignmentDetailPage';
+import { AssignmentFormPage } from './pages/AssignmentFormPage';
+import { AssignmentListPage } from './pages/AssignmentListPage';
+import { LoginPage } from './pages/LoginPage';
+import { SubmissionDetailPage } from './pages/SubmissionDetailPage';
+import { SubmissionListPage } from './pages/SubmissionListPage';
+import { createQueryClient } from './utils/queryClient';
+import { homePathFor, ROUTER_FUTURE } from './utils/routes';
 
-type HealthState =
-  { kind: 'loading' } | { kind: 'ok'; data: HealthRead } | { kind: 'error'; message: string };
+function HomeRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={user ? homePathFor(user.role) : '/login'} replace />;
+}
+
+function NotFound() {
+  return (
+    <section>
+      <h1>페이지를 찾을 수 없습니다</h1>
+      <Link to="/">처음으로</Link>
+    </section>
+  );
+}
+
+/** 화면 경로 (설계서 화면 흐름도 S01~S13 중 M2 범위) */
+export function AppRoutes() {
+  const instructor = ['INSTRUCTOR', 'ADMIN'] as const;
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<HomeRedirect />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/assignments"
+          element={
+            <RequireAuth>
+              <AssignmentListPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/assignments/new"
+          element={
+            <RequireAuth roles={[...instructor]}>
+              <AssignmentFormPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/assignments/:id"
+          element={
+            <RequireAuth>
+              <AssignmentDetailPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/assignments/:id/edit"
+          element={
+            <RequireAuth roles={[...instructor]}>
+              <AssignmentFormPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/submissions"
+          element={
+            <RequireAuth>
+              <SubmissionListPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/submissions/:id"
+          element={
+            <RequireAuth>
+              <SubmissionDetailPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <RequireAuth roles={['ADMIN']}>
+              <AdminUsersPage />
+            </RequireAuth>
+          }
+        />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}
 
 export default function App() {
-  const [health, setHealth] = useState<HealthState>({ kind: 'loading' });
-
-  useEffect(() => {
-    let active = true;
-    getHealth()
-      .then((data) => {
-        if (active) setHealth({ kind: 'ok', data });
-      })
-      .catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : '알 수 없는 오류입니다.';
-        if (active) setHealth({ kind: 'error', message });
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
+  const [queryClient] = useState(createQueryClient);
   return (
-    <main className="app">
-      <h1>AI 자동 채점·피드백 시스템</h1>
-      {health.kind === 'loading' && <p>서버 상태를 확인하는 중입니다…</p>}
-      {health.kind === 'ok' && <p>서버 상태: 정상 ({health.data.environment})</p>}
-      {health.kind === 'error' && <p role="alert">서버에 연결하지 못했습니다. {health.message}</p>}
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BrowserRouter future={ROUTER_FUTURE}>
+          <AppRoutes />
+        </BrowserRouter>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

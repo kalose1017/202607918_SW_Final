@@ -33,6 +33,10 @@ class SqlUserRepository:
         row = self._session.scalars(select(UserModel).where(UserModel.username == username)).first()
         return mappers.user_to_entity(row) if row else None
 
+    def list_all(self) -> list[User]:
+        rows = self._session.scalars(select(UserModel).order_by(UserModel.id))
+        return [mappers.user_to_entity(row) for row in rows]
+
     def list_by_role(self, role: Role) -> list[User]:
         rows = self._session.scalars(
             select(UserModel).where(UserModel.role == role.value).order_by(UserModel.id)

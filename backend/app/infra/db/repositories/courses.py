@@ -58,6 +58,19 @@ class SqlCourseRepository:
         row = self._session.get(EnrollmentModel, (course_id, user_id))
         return row is not None
 
+    def list_all(self) -> list[Course]:
+        rows = self._session.scalars(select(CourseModel).order_by(CourseModel.id))
+        return [mappers.course_to_entity(row) for row in rows]
+
+    def list_student_ids(self, course_id: int) -> list[int]:
+        return list(
+            self._session.scalars(
+                select(EnrollmentModel.user_id)
+                .where(EnrollmentModel.course_id == course_id)
+                .order_by(EnrollmentModel.user_id)
+            )
+        )
+
     def list_for_student(self, user_id: int) -> list[Course]:
         rows = self._session.scalars(
             select(CourseModel)
