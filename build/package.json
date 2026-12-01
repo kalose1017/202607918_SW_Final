@@ -6,6 +6,7 @@
   "scripts": {
     "diagrams": "python usecase.py && python erd.py && python screenflow.py && python views.py && python classdiagram.py",
     "docs": "node make_requirements.js && node make_design.js",
+    "report": "node make_ai_report.js",
     "all": "npm run diagrams && npm run docs"
   },
   "dependencies": {
