@@ -5,6 +5,11 @@
 services:
   api:
     build: ./backend
+    # 시작할 때 DB를 최신 스키마로 올린 뒤 서버를 실행합니다.
+    command:
+      - sh
+      - -c
+      - python -m app.infra.db.migrate && uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
     env_file: ./backend/.env
     environment:
       DATABASE_URL: sqlite:////data/app.db

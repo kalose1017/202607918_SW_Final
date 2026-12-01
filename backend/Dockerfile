@@ -5,8 +5,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /srv
 
-COPY pyproject.toml ./
+COPY pyproject.toml alembic.ini ./
 COPY app ./app
+COPY alembic ./alembic
+COPY seed ./seed
 RUN pip install --no-cache-dir .
 
 # 데이터(SQLite) 폴더. compose에서 볼륨으로 연결합니다.
