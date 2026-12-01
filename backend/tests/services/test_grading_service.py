@@ -198,3 +198,26 @@ def test_recover_stale_requeues_only_old_running_submissions(
         recovered = uow.submissions.get(queued)
     assert recovered is not None
     assert recovered.status == SubmissionStatus.QUEUED
+
+
+def test_requeue_errors_only_or_everything(
+    world: World, uow_factory: Callable[[], UnitOfWork], clock: FixedClock
+) -> None:
+    with uow_factory() as uow:
+        for attempt in (1, 2):
+            uow.submissions.add(
+                make_submission(world.assignment_id, world.student1.id or 0, attempt_no=attempt)
+            )
+        uow.commit()
+    graded = _service(uow_factory, clock, FakeCodeRunner())
+    graded.grade_next()
+    _service(uow_factory, clock, ScriptedRunner(error=RuntimeError("down"))).grade_next()
+
+    assert graded.requeue() == 1  # ERROR 1건
+    assert graded.requeue(include_graded=True) == 1  # 남은 GRADED 1건
+
+    with uow_factory() as uow:
+        statuses = {s.status for s in uow.submissions.list_for_assignment(world.assignment_id)}
+        results = uow.submissions.get(1)
+    assert statuses == {SubmissionStatus.QUEUED}
+    assert results is not None and results.test_results == [] and results.score is None

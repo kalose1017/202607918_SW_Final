@@ -11,6 +11,7 @@ from app.domain.ports import Clock, CodeRunner, PasswordHasher, TokenService, Un
 from app.infra.clock import SystemClock
 from app.infra.db.engine import create_db_engine, create_session_factory
 from app.infra.db.uow import SqlAlchemyUnitOfWork
+from app.infra.sandbox.docker_runner import DockerSandboxRunner
 from app.infra.sandbox.fake_runner import FakeCodeRunner
 from app.infra.security import BcryptPasswordHasher, JwtTokenService
 from app.services.admin_service import AdminService
@@ -64,7 +65,9 @@ class Container:
         return SubmissionService(self.uow, self.clock)
 
     def code_runner(self) -> CodeRunner:
-        # settings.grader로 고릅니다. M4에서 Docker 샌드박스 러너를 추가합니다.
+        """settings.grader로 채점기를 고릅니다: fake(실행 없음) 또는 docker(샌드박스)."""
+        if self.settings.grader == "docker":
+            return DockerSandboxRunner(self.settings.sandbox_image, self.settings.sandbox_cpus)
         return FakeCodeRunner()
 
     def grading_service(self, runner: CodeRunner | None = None) -> GradingService:

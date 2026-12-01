@@ -8,7 +8,7 @@ from collections.abc import Callable
 from datetime import timedelta
 
 from app.domain.entities import Assignment, Submission, TestResult
-from app.domain.enums import Verdict
+from app.domain.enums import SubmissionStatus, Verdict
 from app.domain.ports import CaseOutcome, Clock, CodeRunner, RunResult, UnitOfWork
 
 logger = logging.getLogger(__name__)
@@ -78,6 +78,20 @@ class GradingService:
             uow.commit()
         if count:
             logger.warning("requeued stale submissions count=%d", count)
+        return count
+
+    def requeue(self, include_graded: bool = False) -> int:
+        """시스템 오류(ERROR) 제출을, include_graded면 채점 완료 제출까지 다시 대기열에 넣습니다.
+
+        채점기를 바꾼 뒤(가짜 → Docker) 전체를 다시 채점할 때 사용합니다.
+        """
+        statuses = [SubmissionStatus.ERROR]
+        if include_graded:
+            statuses.append(SubmissionStatus.GRADED)
+        with self._uow_factory() as uow:
+            count = uow.submissions.requeue_by_status(statuses)
+            uow.commit()
+        logger.info("requeued submissions count=%d include_graded=%s", count, include_graded)
         return count
 
     def grade_next(self) -> int | None:

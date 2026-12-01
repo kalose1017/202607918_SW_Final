@@ -1,5 +1,4 @@
-# M0 뼈대: 웹·API·워커 세 컨테이너와 SQLite 데이터 볼륨.
-# 샌드박스(채점 컨테이너) 연동은 M4에서 추가합니다.
+# 웹·API·워커 세 컨테이너와 SQLite 데이터 볼륨, 채점 샌드박스 이미지(M4).
 # 사용 전: backend/.env.example을 backend/.env로 복사하고 JWT_SECRET을 바꿔 주세요.
 
 services:
@@ -18,17 +17,32 @@ services:
     ports:
       - "8000:8000"
 
+  # 채점 샌드박스 이미지를 만들기 위한 서비스입니다. 실행되면 바로 끝납니다.
+  # 학생 코드는 워커가 이 이미지로 만드는 일회용 컨테이너 안에서만 실행됩니다.
+  sandbox:
+    build: ./sandbox
+    image: sw-final-sandbox:latest
+    command: ["true"]
+    restart: "no"
+
   worker:
     build: ./backend
     command: ["python", "-m", "app.worker.main"]
     env_file: ./backend/.env
     environment:
       DATABASE_URL: sqlite:////data/app.db
+      GRADER: docker
+      SANDBOX_IMAGE: sw-final-sandbox:latest
     volumes:
       - data:/data
+      # 샌드박스 컨테이너를 만들기 위해 Docker Engine에 접근합니다.
+      # 이 권한은 워커에만 주며, 학생 코드가 도는 샌드박스에는 주지 않습니다.
+      - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
-      - api
-    # TODO(M4): 샌드박스 컨테이너를 만들 수 있도록 Docker Engine 접근을 추가합니다.
+      api:
+        condition: service_started
+      sandbox:
+        condition: service_completed_successfully
 
   web:
     build: ./frontend

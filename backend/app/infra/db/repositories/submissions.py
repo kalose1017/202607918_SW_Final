@@ -97,6 +97,21 @@ class SqlSubmissionRepository:
         result = cast(CursorResult[Any], self._session.execute(stmt))
         return result.rowcount
 
+    def requeue_by_status(self, statuses: list[SubmissionStatus]) -> int:
+        values = [status.value for status in statuses]
+        target_ids = select(SubmissionModel.id).where(SubmissionModel.status.in_(values))
+        self._session.execute(
+            delete(TestResultModel).where(TestResultModel.submission_id.in_(target_ids))
+        )
+        stmt = (
+            update(SubmissionModel)
+            .where(SubmissionModel.status.in_(values))
+            .values(status=SubmissionStatus.QUEUED.value, score=None, started_at=None)
+            .execution_options(synchronize_session=False)
+        )
+        result = cast(CursorResult[Any], self._session.execute(stmt))
+        return result.rowcount
+
     def save(self, submission: Submission) -> None:
         if submission.id is None:
             raise NotFoundError("저장되지 않은 제출입니다.")

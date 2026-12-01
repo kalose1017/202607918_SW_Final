@@ -65,7 +65,7 @@ def test_apply_variant_rejects_missing_or_ambiguous_target() -> None:
 def test_expected_outputs_match_known_values() -> None:
     by_key = {spec.key: spec for spec in ASSIGNMENTS}
 
-    assert by_key["A1"].cases[2].expected_output == "2000000000\n"  # int 범위를 넘는 합
+    assert by_key["A1"].cases[2].expected_output == "4000000000\n"  # int 범위(약 21억)를 넘는 합
     assert by_key["A2"].cases[-1].expected_output == "2432902008176640000\n"  # 20!
     assert by_key["A3"].cases[2].expected_output == "-1\n"  # 모두 음수
     assert by_key["A4"].cases[2].expected_output == "olleH\n"

@@ -22,7 +22,9 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = Field(default=60, ge=1)
 
     # 채점 워커. fake는 실제로 실행하지 않는 가짜 채점기(M3), docker는 샌드박스 채점(M4)입니다.
-    grader: Literal["fake"] = "fake"
+    grader: Literal["fake", "docker"] = "fake"
+    sandbox_image: str = "sw-final-sandbox:latest"
+    sandbox_cpus: float = Field(default=1.0, gt=0, le=4)
     worker_poll_seconds: float = Field(default=1.0, gt=0, le=60)
     grading_timeout_seconds: int = Field(default=300, ge=10)
 

@@ -17,6 +17,7 @@ dependencies = [
     "pyjwt>=2.9",
     "bcrypt>=4.2",
     "python-multipart>=0.0.9",
+    "docker>=7.1",
 ]
 
 [project.optional-dependencies]
@@ -28,6 +29,7 @@ dev = [
     "mypy>=1.11",
     "import-linter>=2.0",
     "pre-commit>=3.8",
+    "types-docker",
 ]
 
 [tool.setuptools.packages.find]
@@ -77,7 +79,7 @@ warn_return_any = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-ra"
+addopts = "-ra -m \"not external\""
 markers = [
     "external: 실제 외부 시스템(Docker, 외부 AI API)을 호출하는 테스트. 기본 실행에서는 제외합니다.",
 ]

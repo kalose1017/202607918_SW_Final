@@ -18,7 +18,7 @@ from app.domain.entities import (
     TestResult,
     User,
 )
-from app.domain.enums import FeedbackStatus, Language, Role, Verdict
+from app.domain.enums import FeedbackStatus, Language, Role, SubmissionStatus, Verdict
 
 
 class UserRepository(Protocol):
@@ -100,6 +100,10 @@ class SubmissionRepository(Protocol):
 
     def requeue_stale(self, started_before: datetime) -> int:
         """오래 RUNNING인 제출을 QUEUED로 되돌리고 건수를 반환합니다."""
+        ...
+
+    def requeue_by_status(self, statuses: list[SubmissionStatus]) -> int:
+        """주어진 상태의 제출을 결과를 지우고 QUEUED로 되돌립니다(재채점). 건수를 반환합니다."""
         ...
 
     def save(self, submission: Submission) -> None:
