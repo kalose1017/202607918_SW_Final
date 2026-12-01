@@ -338,4 +338,4 @@ ax.text(tx, bottom - 0.3,
                       "개선 메모: GccRunner는 C/C++를 함께 처리하므로 옵션이 늘면 분리합니다.", 66),
         fontsize=10, color=C["gray"], va="top", linespacing=1.4)
 
-save(fig, os.path.join(HERE, "..", "클래스_다이어그램.png"))
+save(fig, os.path.join(DOCS, "클래스_다이어그램.png"))

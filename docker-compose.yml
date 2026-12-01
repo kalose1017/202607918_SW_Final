@@ -1,0 +1,36 @@
+# M0 뼈대: 웹·API·워커 세 컨테이너와 SQLite 데이터 볼륨.
+# 샌드박스(채점 컨테이너) 연동은 M4에서 추가합니다.
+# 사용 전: backend/.env.example을 backend/.env로 복사하고 JWT_SECRET을 바꿔 주세요.
+
+services:
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: sqlite:////data/app.db
+    volumes:
+      - data:/data
+    ports:
+      - "8000:8000"
+
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker.main"]
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: sqlite:////data/app.db
+    volumes:
+      - data:/data
+    depends_on:
+      - api
+    # TODO(M4): 샌드박스 컨테이너를 만들 수 있도록 Docker Engine 접근을 추가합니다.
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  data:

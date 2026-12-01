@@ -203,7 +203,7 @@ const coverChildren = cover(TITLE, SUB, [
   ["관련 문서", "시스템 설계서 v1.1, 클래스 다이어그램"],
 ]);
 
-build(path.join(__dirname, "..", "요구사항_정의서.docx"), [
+build(path.join(__dirname, "..", "docs", "요구사항_정의서.docx"), [
   section(coverChildren, TITLE, { noFooter: true }),
   section([...c1], TITLE),
   section(cUC, TITLE, { landscape: true, margin: 720 }),

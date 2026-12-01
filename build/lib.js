@@ -210,7 +210,7 @@ function build(file, sections, title) {
     },
     sections,
   });
-  return Packer.toBuffer(doc).then((buf) => { fs.writeFileSync(file, buf); console.log("written", file, buf.length); });
+  return Packer.toBuffer(doc).then((buf) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, buf); console.log("written", file, buf.length); });
 }
 
 module.exports = { P, H1, H2, H3, bullets, numbered, table, kv, img, caption, spacer, pageBreak, mono, section, cover, build, runs, A4, NAVY, TEAL, GRAY };

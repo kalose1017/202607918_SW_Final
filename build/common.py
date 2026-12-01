@@ -30,7 +30,8 @@ C = dict(
 )
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-IMG = os.path.normpath(os.path.join(HERE, "..", "img"))
+IMG = os.path.normpath(os.path.join(HERE, "..", "img"))      # 다이어그램 이미지 출력 폴더
+DOCS = os.path.normpath(os.path.join(HERE, "..", "docs"))    # 최종 산출물(docx, png) 출력 폴더
 
 
 def canvas(xlim, ylim, scale=0.8):

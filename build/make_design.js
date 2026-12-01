@@ -357,7 +357,7 @@ const coverChildren = cover(TITLE, SUB, [
   ["관련 문서", "요구사항 정의서 v1.1, 클래스 다이어그램"],
 ]);
 
-build(path.join(__dirname, "..", "시스템_설계서.docx"), [
+build(path.join(__dirname, "..", "docs", "시스템_설계서.docx"), [
   section(coverChildren, TITLE, { noFooter: true }),
   section([...s1, ...s2], TITLE),
   section(sLogical, TITLE, { landscape: true, margin: 720 }),

@@ -1,0 +1,117 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sw-final-backend"
+version = "0.1.0"
+description = "AI 기반 프로그래밍 실습 자동 채점·피드백 시스템 백엔드"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.8",
+    "pydantic-settings>=2.4",
+    "sqlalchemy>=2.0.30",
+    "alembic>=1.13",
+    "pyjwt>=2.9",
+    "bcrypt>=4.2",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=5.0",
+    "httpx>=0.27",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "import-linter>=2.0",
+    "pre-commit>=3.8",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+# ───────── ruff (포맷 + 린트) ─────────
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]  # 테스트에서는 assert와 더미 비밀번호 문자열을 허용합니다.
+
+# ───────── mypy ─────────
+[tool.mypy]
+python_version = "3.13"
+files = ["app", "tests"]
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+no_implicit_optional = true
+
+# domain·services는 strict 수준으로 검사합니다. (코딩 규칙 4.1)
+[[tool.mypy.overrides]]
+module = ["app.domain.*", "app.services.*"]
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_calls = true
+disallow_any_generics = true
+no_implicit_reexport = true
+warn_return_any = true
+
+# ───────── pytest ─────────
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+markers = [
+    "external: 실제 외부 시스템(Docker, 외부 AI API)을 호출하는 테스트. 기본 실행에서는 제외합니다.",
+]
+
+# ───────── coverage ─────────
+[tool.coverage.run]
+source = ["app"]
+
+# ───────── import-linter: 계층 의존 규칙 (코딩 규칙 3.2) ─────────
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "domain은 다른 계층에 의존하지 않습니다"
+type = "forbidden"
+source_modules = ["app.domain"]
+forbidden_modules = ["app.api", "app.services", "app.infra", "app.worker"]
+
+[[tool.importlinter.contracts]]
+name = "services는 api·infra·worker에 의존하지 않습니다"
+type = "forbidden"
+source_modules = ["app.services"]
+forbidden_modules = ["app.api", "app.infra", "app.worker"]
+
+[[tool.importlinter.contracts]]
+name = "infra는 api·services·worker에 의존하지 않습니다"
+type = "forbidden"
+source_modules = ["app.infra"]
+forbidden_modules = ["app.api", "app.services", "app.worker"]
+
+[[tool.importlinter.contracts]]
+name = "api는 infra를 직접 import하지 않습니다 (조립 모듈을 통해서만)"
+type = "forbidden"
+source_modules = ["app.api"]
+forbidden_modules = ["app.infra", "app.worker"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "worker는 api에 의존하지 않습니다"
+type = "forbidden"
+source_modules = ["app.worker"]
+forbidden_modules = ["app.api"]
+allow_indirect_imports = true
