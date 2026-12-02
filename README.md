@@ -12,7 +12,7 @@ AI 피드백은 **원본 데이터 대조(자동 검증) → 사람 확인(교�
 3. [빠른 시작 (Docker)](#3-빠른-시작-docker)
 4. [가상 데이터와 계정](#4-가상-데이터와-계정)
 5. [사용 방법](#5-사용-방법)
-6. [Claude API 연결](#6-claude-api-연결)
+6. [AI API 연결 (Claude 또는 Gemini)](#6-ai-api-연결-claude-또는-gemini)
 7. [로컬 개발 (Docker 없이)](#7-로컬-개발-docker-없이)
 8. [테스트와 품질 검사](#8-테스트와-품질-검사)
 9. [폴더 구조](#9-폴더-구조)
@@ -146,32 +146,37 @@ docker compose exec api python -m seed --reset
 ### 관리자 (`admin01`)
 - **사용자·수강**에서 가상 사용자를 추가하고 과목에 수강 등록합니다.
 
-## 6. Claude API 연결
+## 6. AI API 연결 (Claude 또는 Gemini)
 
-API 키가 없으면 규칙 기반 생성기가 피드백을 만듭니다(채점 로그에서 근거를 직접 뽑습니다). Claude를 쓰려면:
+API 키가 없으면 규칙 기반 생성기가 피드백을 만듭니다(채점 로그에서 근거를 직접 뽑습니다).
+AI 생성기는 **Claude**와 **Google Gemini** 두 가지를 지원하며, 둘 다 같은 프롬프트와 같은 검증 파이프라인을 거칩니다.
 
-1. `backend\.env`에 키를 넣습니다.
+1. `backend\.env`에 키를 넣습니다. Gemini는 Google AI Studio에서 무료 등급 키를 발급받을 수 있습니다.
    ```text
-   ANTHROPIC_API_KEY=발급받은-키
+   ANTHROPIC_API_KEY=발급받은-Claude-키
+   GEMINI_API_KEY=발급받은-Gemini-키
+   FEEDBACK_GENERATOR=gemini
    ```
 2. 워커를 다시 만듭니다.
 ```powershell
 docker compose up -d --force-recreate worker
 ```
-3. 이미 만든 피드백을 Claude로 다시 만들려면 전체를 재채점합니다(피드백도 새로 생성됩니다).
+3. 이미 만든 피드백을 새 생성기로 다시 만들려면 전체를 재채점합니다(피드백도 새로 생성됩니다).
 ```powershell
 docker compose exec worker python -m app.worker.regrade --all
 ```
 
 | 설정 | 기본값 | 설명 |
 |---|---|---|
-| `FEEDBACK_GENERATOR` | `auto` | `auto`(키가 있으면 Claude), `rule`, `claude` |
-| `CLAUDE_MODEL` | `claude-opus-5-5` | 피드백 생성 모델 |
-| `CLAUDE_EFFORT` | `medium` | `low`~`max` |
+| `FEEDBACK_GENERATOR` | `auto` | `auto`(Claude 키 → Gemini 키 → 규칙 기반 순), `rule`, `claude`, `gemini` |
+| `CLAUDE_MODEL` / `CLAUDE_EFFORT` | `claude-opus-5-5` / `medium` | Claude 모델과 사고 깊이 |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini 모델(무료 등급에서 사용 가능한 모델) |
 | `FEEDBACK_MAX_ATTEMPTS` | `2` | 검증 실패 시 생성 시도 횟수 |
 | `FEEDBACK_CONFIDENCE_THRESHOLD` | `0.7` | 이보다 낮으면 교수 검토 |
 
-Claude에는 가상 데이터만 보내며, 히든 테스트 내용과 모범 답안은 보내지 않습니다. 피드백 1건당 1~2회, 정확도 측정 1회당 65회 호출합니다.
+- AI에는 가상 데이터만 보내며, 히든 테스트 내용과 모범 답안은 보내지 않습니다.
+- 피드백 1건당 1~2회, 정확도 측정 1회당 65회 호출합니다. Claude는 유료(크레딧 필요)이고, Gemini 무료 등급은 분당·일일 요청 한도가 있어 과부하(503)·한도(429) 때 잠시 기다렸다가 다시 시도합니다.
+- Gemini 무료 등급에 보낸 내용은 Google이 서비스 개선에 쓸 수 있습니다(이 시스템은 가상 데이터만 보냅니다).
 
 ## 7. 로컬 개발 (Docker 없이)
 
@@ -229,7 +234,7 @@ backend/
     api/        라우터, 요청·응답 스키마, 인증 의존성
     services/   유스케이스(제출, 채점, 피드백·검증, 검토, 통계, 정확도 측정)
     domain/     엔티티, 열거형, 포트(인터페이스), 피드백 컨텍스트
-    infra/      SQLite 저장소, Docker 샌드박스, Claude·규칙 기반 생성기, 보안
+    infra/      SQLite 저장소, Docker 샌드박스, Claude·Gemini·규칙 기반 생성기, 보안
     worker/     워커 루프, 재채점·정확도 측정 명령
     bootstrap.py  구현체 조립(Composition Root)
   alembic/      DB 마이그레이션

@@ -4,6 +4,8 @@ API 계층은 infra를 직접 import하지 않고 이 모듈을 통해서만 서
 """
 
 import anthropic
+from google import genai
+from pydantic import SecretStr
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -17,6 +19,7 @@ from app.domain.ports import (
     UnitOfWork,
 )
 from app.infra.ai.claude_generator import ClaudeFeedbackGenerator
+from app.infra.ai.gemini_generator import GeminiFeedbackGenerator
 from app.infra.ai.rule_based import RuleBasedFeedbackGenerator
 from app.infra.clock import SystemClock
 from app.infra.db.engine import create_db_engine, create_session_factory
@@ -94,22 +97,28 @@ class Container:
         )
 
     def feedback_generators(self) -> tuple[FeedbackGenerator, FeedbackGenerator | None]:
-        """(주 생성기, 대체 생성기). Claude를 쓰면 규칙 기반 생성기가 대체 역할을 합니다."""
+        """(주 생성기, 대체 생성기). AI 생성기를 쓰면 규칙 기반 생성기가 대체 역할을 합니다."""
         settings = self.settings
-        key = settings.anthropic_api_key
-        use_claude = settings.feedback_generator == "claude" or (
-            settings.feedback_generator == "auto" and key is not None and key.get_secret_value()
-        )
+        choice = settings.feedback_generator
+        claude_key = _secret(settings.anthropic_api_key)
+        gemini_key = _secret(settings.gemini_api_key)
+        if choice == "auto":
+            choice = "claude" if claude_key else "gemini" if gemini_key else "rule"
         rule_based = RuleBasedFeedbackGenerator()
-        if not use_claude:
-            return rule_based, None
-        api_key = key.get_secret_value() if key is not None else None
-        claude = ClaudeFeedbackGenerator(
-            client_factory=lambda: anthropic.Anthropic(api_key=api_key, timeout=120.0),
-            model=settings.claude_model,
-            effort=settings.claude_effort,
-        )
-        return claude, rule_based
+        if choice == "claude":
+            claude = ClaudeFeedbackGenerator(
+                client_factory=lambda: anthropic.Anthropic(api_key=claude_key, timeout=120.0),
+                model=settings.claude_model,
+                effort=settings.claude_effort,
+            )
+            return claude, rule_based
+        if choice == "gemini":
+            gemini = GeminiFeedbackGenerator(
+                client_factory=lambda: genai.Client(api_key=gemini_key),
+                model=settings.gemini_model,
+            )
+            return gemini, rule_based
+        return rule_based, None
 
     def feedback_service(self) -> FeedbackService:
         primary, fallback = self.feedback_generators()
@@ -139,3 +148,8 @@ class Container:
             self._engine.dispose()
             self._engine = None
             self._session_factory = None
+
+
+def _secret(value: SecretStr | None) -> str | None:
+    """비어 있는 키는 없는 것으로 봅니다."""
+    return value.get_secret_value() or None if value is not None else None

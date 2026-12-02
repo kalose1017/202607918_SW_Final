@@ -94,7 +94,8 @@ def test_decode_token_with_unknown_role_raises(tokens: JwtTokenService) -> None:
 
 
 def test_decode_alg_none_token_raises(tokens: JwtTokenService) -> None:
-    token = jwt.encode({"exp": 9_999_999_999, "sub": "1", "role": "ADMIN"}, None, "none")
+    # 서명 없는(alg=none) 위조 토큰을 일부러 만듭니다.
+    token = jwt.encode({"exp": 9_999_999_999, "sub": "1", "role": "ADMIN"}, None, "none")  # type: ignore[arg-type]
 
     with pytest.raises(UnauthorizedError):
         tokens.decode(token)

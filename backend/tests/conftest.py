@@ -9,6 +9,12 @@ from pathlib import Path
 
 os.environ["APP_ENV"] = "test"
 os.environ["JWT_SECRET"] = "test-secret-key-for-unit-tests-only-1234"  # noqa: S105
+# 개발자의 backend/.env(실제 API 키, 채점기 설정)가 테스트에 섞이지 않도록 고정합니다.
+# 환경 변수는 .env보다 우선합니다. 테스트는 외부 AI를 호출하지 않고 가짜 채점기를 씁니다.
+os.environ["FEEDBACK_GENERATOR"] = "rule"
+os.environ["ANTHROPIC_API_KEY"] = ""
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["GRADER"] = "fake"
 
 import pytest  # noqa: E402
 from fastapi import FastAPI  # noqa: E402

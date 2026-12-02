@@ -28,9 +28,11 @@ class Settings(BaseSettings):
     worker_poll_seconds: float = Field(default=1.0, gt=0, le=60)
     grading_timeout_seconds: int = Field(default=300, ge=10)
 
-    # AI 피드백. auto는 API 키가 있으면 Claude, 없으면 규칙 기반 생성기를 씁니다.
+    # AI 피드백. auto는 Claude 키 → Gemini 키 → 규칙 기반 순으로 고릅니다.
     anthropic_api_key: SecretStr | None = None
-    feedback_generator: Literal["auto", "rule", "claude"] = "auto"
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    feedback_generator: Literal["auto", "rule", "claude", "gemini"] = "auto"
     claude_model: str = "claude-opus-5-5"
     claude_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     feedback_max_attempts: int = Field(default=2, ge=1, le=5)
