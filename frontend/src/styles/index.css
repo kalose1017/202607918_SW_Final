@@ -352,3 +352,55 @@ h3.small {
   margin: 12px 0 6px;
   color: var(--navy);
 }
+
+/* ───── 대시보드 ───── */
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+
+.stat-cards .card {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.stat-cards strong {
+  font-size: 1.4rem;
+  color: var(--navy);
+}
+
+.bars {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(90px, 30%) 1fr 56px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.bar-track {
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+}
+
+.bar-value {
+  text-align: right;
+}

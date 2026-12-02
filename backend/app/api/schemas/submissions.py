@@ -232,7 +232,7 @@ class FeedbackContentRead(BaseModel):
     concepts: list[str]
 
 
-FeedbackSource = Literal["ai_verified", "ai_reviewed", "rule_based"]
+FeedbackSource = Literal["ai_verified", "ai_reviewed", "rule_based", "rule_reviewed"]
 
 
 class FeedbackStudentRead(BaseModel):
@@ -269,8 +269,10 @@ class FeedbackInstructorRead(BaseModel):
 
     @classmethod
     def from_entity(cls, feedback: Feedback | None) -> "FeedbackInstructorRead | None":
-        if feedback is None:
-            return None
+        return None if feedback is None else cls.from_feedback(feedback)
+
+    @classmethod
+    def from_feedback(cls, feedback: Feedback) -> "FeedbackInstructorRead":
         return cls(
             id=feedback.id or 0,
             version=feedback.version,
@@ -288,14 +290,10 @@ PUBLISHED_STATUSES = (FeedbackStatus.VERIFIED, FeedbackStatus.APPROVED, Feedback
 
 
 def _source(feedback: Feedback) -> FeedbackSource:
-    if feedback.status == FeedbackStatus.FALLBACK or (feedback.model or "").startswith(
+    """학생 화면의 출처 배지: AI 작성인지 규칙 기반인지, 교수가 확인했는지."""
+    rule_based = feedback.status == FeedbackStatus.FALLBACK or (feedback.model or "").startswith(
         "rule-based"
-    ):
-        return "rule_based"
+    )
     if feedback.status == FeedbackStatus.APPROVED:
-        return "ai_reviewed"
-    return "ai_verified"
-
-
-SubmissionStudentRead.model_rebuild()
-SubmissionInstructorRead.model_rebuild()
+        return "rule_reviewed" if rule_based else "ai_reviewed"
+    return "rule_based" if rule_based else "ai_verified"

@@ -31,6 +31,8 @@ from app.services.course_service import CourseService
 from app.services.feedback_service import FeedbackService
 from app.services.feedback_verifier import FeedbackVerifier
 from app.services.grading_service import GradingService
+from app.services.review_service import ReviewService
+from app.services.stats_service import StatsService
 from app.services.submission_service import SubmissionService
 
 
@@ -119,6 +121,12 @@ class Container:
             max_attempts=self.settings.feedback_max_attempts,
             confidence_threshold=self.settings.feedback_confidence_threshold,
         )
+
+    def review_service(self) -> ReviewService:
+        return ReviewService(self.uow, self.clock)
+
+    def stats_service(self) -> StatsService:
+        return StatsService(self.uow)
 
     def close(self) -> None:
         if self._engine is not None:

@@ -113,6 +113,10 @@ class SubmissionRepository(Protocol):
 
     def replace_results(self, submission_id: int, results: list[TestResult]) -> None: ...
 
+    def results_for(self, submission_ids: list[int]) -> dict[int, list[TestResult]]:
+        """여러 제출의 채점 결과를 한 번에 읽습니다(통계용)."""
+        ...
+
 
 class FeedbackRepository(Protocol):
     def add(self, feedback: Feedback) -> Feedback: ...

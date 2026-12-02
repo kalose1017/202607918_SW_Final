@@ -11,7 +11,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api.errors import register_exception_handlers
-from app.api.routers import admin, assignments, auth, courses, health, submissions
+from app.api.routers import (
+    admin,
+    assignments,
+    auth,
+    courses,
+    health,
+    reviews,
+    submissions,
+)
 from app.bootstrap import Container
 from app.config import Settings, get_settings
 from app.logging_config import setup_logging
@@ -44,6 +52,6 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         allow_headers=["Authorization", "Content-Type"],
     )
     register_exception_handlers(app)
-    for module in (health, auth, courses, assignments, submissions, admin):
+    for module in (health, auth, courses, assignments, submissions, reviews, admin):
         app.include_router(module.router, prefix="/api")
     return app

@@ -219,7 +219,7 @@ export interface FullResultRead extends ResultBase {
 
 export type FeedbackStatus =
   'PENDING' | 'VERIFIED' | 'NEEDS_REVIEW' | 'APPROVED' | 'REJECTED' | 'FALLBACK' | 'UNAVAILABLE';
-export type FeedbackSource = 'ai_verified' | 'ai_reviewed' | 'rule_based';
+export type FeedbackSource = 'ai_verified' | 'ai_reviewed' | 'rule_based' | 'rule_reviewed';
 
 export interface EvidenceRead {
   type: 'log' | 'code' | 'test';
@@ -287,3 +287,75 @@ export interface SubmissionInstructorRead extends SubmissionDetailBase {
 }
 
 export type SubmissionDetailRead = SubmissionStudentRead | SubmissionInstructorRead;
+
+// ───────── 교수 검토·통계
+
+export type ReviewDecision = 'APPROVE' | 'EDIT_APPROVE' | 'REJECT';
+
+export interface ReviewQueueItemRead {
+  feedback_id: number;
+  submission_id: number;
+  assignment_id: number;
+  assignment_title: string;
+  course_code: string;
+  student_username: string | null;
+  attempt_no: number;
+  score: number | null;
+  submitted_at: string;
+  error_type: string | null;
+  confidence: number | null;
+  model: string | null;
+  route: string | null;
+}
+
+export interface ReviewRead {
+  id: number;
+  reviewer_id: number;
+  decision: ReviewDecision;
+  comment: string | null;
+  reviewed_at: string;
+}
+
+export interface ReviewDetailRead {
+  feedback: FeedbackInstructorRead;
+  submission: SubmissionInstructorRead;
+  reviews: ReviewRead[];
+}
+
+export interface FeedbackEdit {
+  root_cause?: string;
+  hints?: string[];
+  concepts?: string[];
+}
+
+export interface ReviewCreate {
+  decision: ReviewDecision;
+  edited?: FeedbackEdit;
+  comment?: string;
+}
+
+export interface TestPassRateRead {
+  test_case_id: number;
+  name: string;
+  is_hidden: boolean;
+  passed: number;
+  total: number;
+}
+
+export interface AssignmentStatsRead {
+  assignment_id: number;
+  assignment_title: string;
+  course_code: string;
+  enrolled_students: number;
+  submitted_students: number;
+  submission_count: number;
+  graded_count: number;
+  average_best_score: number | null;
+  full_score_students: number;
+  score_distribution: { label: string; count: number }[];
+  error_types: Record<string, number>;
+  test_pass_rates: TestPassRateRead[];
+  feedback_status: Record<string, number>;
+  review_pending: number;
+  score_policy: 'best';
+}

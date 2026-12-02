@@ -9,7 +9,10 @@ import { AdminUsersPage } from './pages/AdminUsersPage';
 import { AssignmentDetailPage } from './pages/AssignmentDetailPage';
 import { AssignmentFormPage } from './pages/AssignmentFormPage';
 import { AssignmentListPage } from './pages/AssignmentListPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { ReviewDetailPage } from './pages/ReviewDetailPage';
+import { ReviewQueuePage } from './pages/ReviewQueuePage';
 import { SubmissionDetailPage } from './pages/SubmissionDetailPage';
 import { SubmissionListPage } from './pages/SubmissionListPage';
 import { createQueryClient } from './utils/queryClient';
@@ -82,6 +85,30 @@ export function AppRoutes() {
           element={
             <RequireAuth>
               <SubmissionDetailPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <RequireAuth roles={[...instructor]}>
+              <DashboardPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/reviews"
+          element={
+            <RequireAuth roles={[...instructor]}>
+              <ReviewQueuePage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/reviews/:id"
+          element={
+            <RequireAuth roles={[...instructor]}>
+              <ReviewDetailPage />
             </RequireAuth>
           }
         />

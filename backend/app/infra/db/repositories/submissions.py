@@ -136,6 +136,19 @@ class SqlSubmissionRepository:
                 "채점 결과 정보가 올바르지 않습니다.", code="TEST_RESULT_CONFLICT"
             ) from exc
 
+    def results_for(self, submission_ids: list[int]) -> dict[int, list[TestResult]]:
+        grouped: dict[int, list[TestResult]] = {sid: [] for sid in submission_ids}
+        if not submission_ids:
+            return grouped
+        rows = self._session.scalars(
+            select(TestResultModel)
+            .where(TestResultModel.submission_id.in_(submission_ids))
+            .order_by(TestResultModel.submission_id, TestResultModel.id)
+        )
+        for row in rows:
+            grouped[row.submission_id].append(mappers.test_result_to_entity(row))
+        return grouped
+
     def _load_results(self, submission_id: int) -> list[TestResult]:
         rows = self._session.scalars(
             select(TestResultModel)

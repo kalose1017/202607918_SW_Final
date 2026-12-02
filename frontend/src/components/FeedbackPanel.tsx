@@ -11,6 +11,7 @@ const SOURCE_LABELS: Record<FeedbackSource, string> = {
   ai_verified: 'AI 작성 · 자동 검증 통과',
   ai_reviewed: 'AI 작성 · 교수 확인',
   rule_based: '자동 생성 기본 안내',
+  rule_reviewed: '자동 생성 · 교수 확인',
 };
 
 const EVIDENCE_LABELS: Record<EvidenceRead['type'], string> = {
@@ -93,7 +94,7 @@ export function StudentFeedback({ feedback }: { feedback: FeedbackStudentRead })
       {feedback.state === 'published' && feedback.content && (
         <FeedbackContent content={feedback.content} />
       )}
-      {feedback.state === 'published' && feedback.source !== 'rule_based' && (
+      {feedback.state === 'published' && feedback.source?.startsWith('ai_') && (
         <p className="muted small">
           AI가 작성한 설명입니다. 점수는 테스트 결과로만 정해지며 이 설명과 관계없습니다.
         </p>

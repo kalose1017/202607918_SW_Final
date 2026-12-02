@@ -14,6 +14,8 @@ from app.services.admin_service import AdminService
 from app.services.assignment_service import AssignmentService
 from app.services.auth_service import AuthService
 from app.services.course_service import CourseService
+from app.services.review_service import ReviewService
+from app.services.stats_service import StatsService
 from app.services.submission_service import SubmissionService
 
 _bearer = HTTPBearer(auto_error=False, description="로그인으로 받은 JWT")
@@ -45,6 +47,14 @@ def get_admin_service(container: ContainerDep) -> AdminService:
 
 def get_submission_service(container: ContainerDep) -> SubmissionService:
     return container.submission_service()
+
+
+def get_review_service(container: ContainerDep) -> ReviewService:
+    return container.review_service()
+
+
+def get_stats_service(container: ContainerDep) -> StatsService:
+    return container.stats_service()
 
 
 def get_current_user(

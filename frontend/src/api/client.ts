@@ -81,6 +81,27 @@ export async function apiFetch<T>(
   return (await response.json()) as T;
 }
 
+/** 파일 내려받기(CSV 등). 토큰 첨부와 오류 변환은 apiFetch와 같습니다. */
+export async function apiDownload(path: string, token: string | null = authToken): Promise<Blob> {
+  const headers = new Headers();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const response = await fetch(`${BASE_URL}${path}`, { headers });
+  if (!response.ok) {
+    if (response.status === 401 && token && unauthorizedHandler) unauthorizedHandler();
+    let body: unknown = null;
+    try {
+      body = await response.json();
+    } catch {
+      // JSON이 아닌 오류 응답
+    }
+    if (isErrorResponse(body)) {
+      throw new ApiError(response.status, body.error.code, body.error.message, body.error.detail);
+    }
+    throw new ApiError(response.status, 'HTTP_ERROR', '파일을 내려받지 못했습니다.');
+  }
+  return response.blob();
+}
+
 /** JSON 본문을 보내는 요청 옵션을 만듭니다. */
 export function jsonBody(method: string, body: unknown): RequestInit {
   return { method, body: JSON.stringify(body) };
