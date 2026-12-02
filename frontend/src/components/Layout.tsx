@@ -24,6 +24,7 @@ export function Layout() {
             {user.role === 'INSTRUCTOR' && <NavLink to="/submissions">제출 현황</NavLink>}
             {user.role !== 'STUDENT' && <NavLink to="/dashboard">대시보드</NavLink>}
             {user.role !== 'STUDENT' && <NavLink to="/reviews">피드백 검토</NavLink>}
+            {user.role !== 'STUDENT' && <NavLink to="/eval">AI 정확도</NavLink>}
             {user.role === 'ADMIN' && (
               <>
                 <NavLink to="/assignments">전체 과제</NavLink>

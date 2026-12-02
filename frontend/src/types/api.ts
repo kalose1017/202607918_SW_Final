@@ -359,3 +359,51 @@ export interface AssignmentStatsRead {
   review_pending: number;
   score_policy: 'best';
 }
+
+// ───────── 정확도 측정
+
+export interface EvalRunRead {
+  id: number;
+  started_at: string;
+  status: 'running' | 'finished';
+  model: string | null;
+  prompt_version: string | null;
+  total_cases: number;
+  done_cases: number;
+  diagnosis_accuracy: number | null;
+  citation_accuracy: number | null;
+  leak_rate: number | null;
+  meets_targets: boolean | null;
+}
+
+export interface EvalCaseResultRead {
+  case_id: number;
+  submission_id: number;
+  expected_error_type: string;
+  expected_root_cause: string;
+  diagnosis_correct: boolean;
+  citation_valid: boolean;
+  leaked: boolean;
+}
+
+export interface EvalRunDetailRead extends EvalRunRead {
+  by_error_type: Record<
+    string,
+    { cases: number; diagnosis_correct: number; citation_valid: number; leaked: number }
+  >;
+  results: EvalCaseResultRead[];
+}
+
+export interface EvalOverviewRead {
+  targets: { diagnosis_accuracy: number; citation_accuracy: number; leak_rate: number };
+  runs: EvalRunRead[];
+  review: {
+    reviewed: number;
+    approved: number;
+    edited: number;
+    rejected: number;
+    pending: number;
+    approval_rate: number | null;
+    edit_rate: number | null;
+  };
+}

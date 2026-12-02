@@ -28,6 +28,7 @@ from app.services.admin_service import AdminService
 from app.services.assignment_service import AssignmentService
 from app.services.auth_service import AuthService
 from app.services.course_service import CourseService
+from app.services.evaluation_service import EvaluationService
 from app.services.feedback_service import FeedbackService
 from app.services.feedback_verifier import FeedbackVerifier
 from app.services.grading_service import GradingService
@@ -121,6 +122,11 @@ class Container:
             max_attempts=self.settings.feedback_max_attempts,
             confidence_threshold=self.settings.feedback_confidence_threshold,
         )
+
+    def evaluation_service(self) -> EvaluationService:
+        """운영과 같은 주 생성기로 정확도를 잽니다."""
+        primary, _ = self.feedback_generators()
+        return EvaluationService(self.uow, primary, self.clock)
 
     def review_service(self) -> ReviewService:
         return ReviewService(self.uow, self.clock)

@@ -79,3 +79,19 @@ def test_feedback_errors_do_not_stop_the_worker() -> None:
     worker = GradingWorker(_Grading([None]), poll_seconds=0.01, feedback=Broken([]))  # type: ignore[arg-type]
 
     assert worker.run_once() is False
+
+
+def test_evaluation_runs_only_when_grading_and_feedback_are_idle() -> None:
+    feedback = _Feedback(pending=[11])
+    evaluation = _Feedback(pending=[21])  # process_next만 쓰므로 같은 대역을 씁니다.
+    worker = GradingWorker(
+        _Grading([None, None, None]),  # type: ignore[arg-type]
+        poll_seconds=0.01,
+        feedback=feedback,  # type: ignore[arg-type]
+        evaluation=evaluation,  # type: ignore[arg-type]
+    )
+
+    assert worker.run_once() is True  # 피드백 11
+    assert evaluation._pending == [21]
+    assert worker.run_once() is True  # 측정 21
+    assert worker.run_once() is False

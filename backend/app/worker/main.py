@@ -12,6 +12,7 @@ from types import FrameType
 from app.bootstrap import Container
 from app.config import get_settings
 from app.logging_config import setup_logging
+from app.services.evaluation_service import EvaluationService
 from app.services.feedback_service import FeedbackService
 from app.services.grading_service import GradingService
 
@@ -21,7 +22,7 @@ RECOVER_EVERY_SECONDS = 60.0  # 멈춘 채점을 복구하는 주기
 
 
 class GradingWorker:
-    """채점을 먼저 처리하고, 채점할 제출이 없을 때 AI 피드백을 하나씩 만듭니다.
+    """채점을 먼저 처리하고, 채점할 제출이 없을 때 AI 피드백과 정확도 측정을 하나씩 처리합니다.
 
     둘 다 없으면 poll_seconds만큼 기다립니다. 피드백 생성이 느리거나 실패해도
     채점(점수)에는 영향을 주지 않습니다.
@@ -32,9 +33,11 @@ class GradingWorker:
         grading: GradingService,
         poll_seconds: float,
         feedback: FeedbackService | None = None,
+        evaluation: EvaluationService | None = None,
     ) -> None:
         self._grading = grading
         self._feedback = feedback
+        self._evaluation = evaluation
         self._poll_seconds = poll_seconds
         self._stop = threading.Event()
 
@@ -51,13 +54,16 @@ class GradingWorker:
         if graded is not None:
             self._request_feedback(graded)
             return True
-        if self._feedback is None:
-            return False
-        try:
-            return self._feedback.process_next() is not None
-        except Exception:
-            logger.exception("feedback loop error")
-            return False
+        # 우선순위: 채점 → 피드백 → 정확도 측정
+        for name, step in (("feedback", self._feedback), ("evaluation", self._evaluation)):
+            if step is None:
+                continue
+            try:
+                if step.process_next() is not None:
+                    return True
+            except Exception:
+                logger.exception("%s loop error", name)
+        return False
 
     def _request_feedback(self, submission_id: int) -> None:
         if self._feedback is None:
@@ -88,6 +94,7 @@ def main() -> None:
         container.grading_service(),
         settings.worker_poll_seconds,
         feedback=container.feedback_service(),
+        evaluation=container.evaluation_service(),
     )
 
     def _handle_stop(signum: int, _frame: FrameType | None) -> None:

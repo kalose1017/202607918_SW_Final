@@ -10,6 +10,7 @@ import { AssignmentDetailPage } from './pages/AssignmentDetailPage';
 import { AssignmentFormPage } from './pages/AssignmentFormPage';
 import { AssignmentListPage } from './pages/AssignmentListPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { EvalReportPage } from './pages/EvalReportPage';
 import { LoginPage } from './pages/LoginPage';
 import { ReviewDetailPage } from './pages/ReviewDetailPage';
 import { ReviewQueuePage } from './pages/ReviewQueuePage';
@@ -109,6 +110,14 @@ export function AppRoutes() {
           element={
             <RequireAuth roles={[...instructor]}>
               <ReviewDetailPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/eval"
+          element={
+            <RequireAuth roles={[...instructor]}>
+              <EvalReportPage />
             </RequireAuth>
           }
         />

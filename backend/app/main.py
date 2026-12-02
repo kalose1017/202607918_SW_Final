@@ -16,6 +16,7 @@ from app.api.routers import (
     assignments,
     auth,
     courses,
+    evaluations,
     health,
     reviews,
     submissions,
@@ -52,6 +53,15 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         allow_headers=["Authorization", "Content-Type"],
     )
     register_exception_handlers(app)
-    for module in (health, auth, courses, assignments, submissions, reviews, admin):
+    for module in (
+        health,
+        auth,
+        courses,
+        assignments,
+        submissions,
+        reviews,
+        evaluations,
+        admin,
+    ):
         app.include_router(module.router, prefix="/api")
     return app
