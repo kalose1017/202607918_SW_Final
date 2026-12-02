@@ -31,7 +31,8 @@ JAVA_EXTRA_MS = 1_000
 
 SOURCE_FILE = {"JAVA": "Main.java", "C": "main.c", "CPP": "main.cpp"}
 COMPILE_CMD = {
-    "JAVA": ["javac", "-encoding", "UTF-8", "-J-Xmx256m", "Main.java"],
+    # -g: 디버그 정보를 넣어 예외 메시지가 "<local1>" 대신 실제 변수 이름을 보여 줍니다.
+    "JAVA": ["javac", "-g", "-encoding", "UTF-8", "-J-Xmx256m", "Main.java"],
     "C": ["gcc", "-O2", "-std=c11", "-o", "main", "main.c", "-lm"],
     "CPP": ["g++", "-O2", "-std=c++17", "-o", "main", "main.cpp"],
 }

@@ -141,7 +141,7 @@ def test_claude_prompt_has_student_view_only() -> None:
     prompt = build_prompt(wrong_answer_context(), ["evidence_grounded: 원문에 없음"])
 
     assert "   5|     printf(" in prompt  # 줄 번호가 붙은 학생 코드
-    assert "[히든] 히든 1: WA (내용 비공개)" in prompt
+    assert "테스트 이름: 히든 1\n  공개 여부: 히든(입력·출력 비공개)\n  판정: WA" in prompt
     assert HIDDEN_INPUT.strip() not in prompt
     assert "long long" not in prompt  # 모범 답안 제외
     assert "이전 답변이 검증에서 떨어진 이유" in prompt

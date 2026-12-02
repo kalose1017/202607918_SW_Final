@@ -2,11 +2,13 @@
 
 프롬프트를 바꾸면 PROMPT_VERSION을 올려 정확도 측정 이력에서 비교할 수 있게 합니다.
 fb-v1: 최초 / fb-v2: test 근거 인용 규칙 보강(머리말 제외, 값 하나만)
+fb-v3: 테스트 결과를 '이름/공개 여부/판정' 항목으로 나눠 보여 주고, test 근거는 테스트 이름만 쓰도록 명시
+       (측정에서 "히든 1: TLE (내용 비공개)" 같은 표시 줄이나 판정 기호를 인용하는 실패가 나옴)
 """
 
 from app.domain.feedback import HINT_COUNT, FeedbackContext
 
-PROMPT_VERSION = "fb-v2"
+PROMPT_VERSION = "fb-v3"
 MAX_FIELD_CHARS = 1_500  # 프롬프트에 넣는 출력·오류 메시지 한 항목의 최대 길이
 
 SYSTEM_PROMPT = f"""당신은 대학 프로그래밍 실습 과목의 조교입니다. 학생이 제출한 코드와 자동 채점 결과를 보고,
@@ -16,8 +18,9 @@ SYSTEM_PROMPT = f"""당신은 대학 프로그래밍 실습 과목의 조교입�
 1. 근거(evidence)의 quote는 아래 자료에서 글자 그대로 복사합니다. 자료에 없는 문장을 지어내지 않습니다.
    - type "log": '컴파일·실행 오류 메시지' 절에 있는 줄
    - type "code": '학생 코드'에 있는 코드(앞의 줄 번호와 '|'는 빼고 복사)
-   - type "test": 테스트 이름 하나, 또는 공개 테스트의 입력·기대 출력·실제 출력 값 중 하나
-     ("입력:", "기대 출력:" 같은 머리말은 자료의 일부가 아니므로 quote에 넣지 않습니다)
+   - type "test": '테스트 이름' 값 하나(예: 히든 1), 또는 공개 테스트의 입력·기대 출력·실제 출력 값 중 하나
+     ("입력:", "판정:" 같은 머리말, 판정 기호(WA, TLE 등), "(입력·출력 비공개)" 같은 설명은
+     quote에 넣지 않습니다)
    ref에는 줄 번호(예: "line 7")나 테스트 이름을 적습니다. 근거는 1~5개입니다.
 2. error_type은 '채점에서 관찰된 오류 유형' 중 가장 근본적인 것 하나를 고릅니다.
 3. hints는 정확히 {HINT_COUNT}개입니다. 1단계는 살펴볼 방향, 2단계는 원인이 있는 위치,
@@ -39,10 +42,13 @@ def build_prompt(context: FeedbackContext, retry_notes: list[str]) -> str:
     tests: list[str] = []
     for t in context.tests:
         if t.hidden:
-            tests.append(f"- [히든] {t.name}: {t.verdict.value} (내용 비공개)")
+            tests.append(
+                f"- 테스트 이름: {t.name}\n  공개 여부: 히든(입력·출력 비공개)\n"
+                f"  판정: {t.verdict.value}"
+            )
             continue
         tests.append(
-            f"- [공개] {t.name}: {t.verdict.value}\n"
+            f"- 테스트 이름: {t.name}\n  공개 여부: 공개\n  판정: {t.verdict.value}\n"
             f"  입력:\n{_clip(t.input_data)}\n"
             f"  기대 출력:\n{_clip(t.expected_output)}\n"
             f"  실제 출력:\n{_clip(t.actual_output)}"
