@@ -17,7 +17,7 @@ const s0 = [
     ["학번_이름", "202607918_이지호"],
     ["문서 버전", D.meta.version],
     ["작성일", D.meta.writtenAt],
-    ["기록 범위", `${latest[2]} (KST)`],
+    ["기록 범위", `${D.revisions[0][2].split(" ~ ")[0]} ~ ${latest[2].split(" ~ ")[1]} (KST)`],
     ["사용 AI", D.tools.map((t) => `${t[0]} / ${t[1]}`).join("\n")],
   ]),
   pageBreak(),
@@ -53,7 +53,11 @@ const s2 = [];
 s2.push(H1("1. AI 활용 로그"));
 s2.push(H2("1.1 단계별 요약"));
 s2.push(P(`기록 범위 동안 AI를 ${D.logs.length}회 활용했습니다. 단계별 횟수는 아래와 같습니다.`, { size: 20 }));
-const stages = Object.keys(stageCount);
+// 작업 흐름 순서로 정렬합니다(목록에 없는 단계는 뒤에 붙입니다).
+const STAGE_ORDER = ["기획", "설계 문서", "코딩 규칙", "문서 도구", "Git", "환경", "구현 계획",
+  "구현 M0", "구현 M1", "구현 M2", "구현 M3", "구현 M4", "구현 M5", "구현 M6", "구현 M7", "구현 M8", "보고서"];
+const rank = (k) => (STAGE_ORDER.indexOf(k) === -1 ? STAGE_ORDER.length : STAGE_ORDER.indexOf(k));
+const stages = Object.keys(stageCount).sort((a, b) => rank(a) - rank(b));
 const colW = Math.floor(14570 / (stages.length + 1));
 s2.push(table(
   [colW, ...stages.map(() => colW)],
@@ -92,6 +96,7 @@ if (D.evalResults.length) {
   s3.push(table([1300, 1700, 1100, 1200, 1100, 1100, 1526],
     ["측정 일시", "모델·프롬프트", "진단 정확도", "근거 인용 정확도", "정답 유출률", "교수 승인률", "판정"],
     D.evalResults, { center: [2, 3, 4, 5, 6], size: 16 }));
+  s3.push(P(D.evalNote, { size: 20, before: 100 }));
 } else {
   s3.push(table([1300, 1700, 1100, 1200, 1100, 1100, 1526],
     ["측정 일시", "모델·프롬프트", "진단 정확도", "근거 인용 정확도", "정답 유출률", "교수 승인률", "판정"],
@@ -118,11 +123,7 @@ s5.push(H1("4. 남은 한계와 다음 기록 예정"));
 s5.push(H2("4.1 남은 한계"));
 s5.push(...bullets(D.limits));
 s5.push(H2("4.2 다음 기록 예정 항목"));
-s5.push(...bullets([
-  "M2 인증·과제 API와 화면, M3 제출·비동기 큐·워커, M4 Docker 샌드박스 채점",
-  "M5 AI 피드백 생성과 원본 데이터 대조, M6 교수 검토와 통계, M7 정확도 측정 결과",
-  "M8 실행 가이드(README.md)와 최종 점검",
-]));
+s5.push(...bullets(D.nextItems));
 
 const land = { landscape: true, margin: LAND_MARGIN };
 build(OUT, [
