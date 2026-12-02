@@ -2,12 +2,14 @@
   "name": "sw-final-docs-build",
   "version": "1.1.0",
   "private": true,
-  "description": "요구사항 정의서·시스템 설계서(docx)와 다이어그램(png) 생성 스크립트",
+  "description": "설계·제출 문서(docx·xlsx)와 다이어그램(png) 생성 스크립트",
   "scripts": {
-    "diagrams": "python usecase.py && python erd.py && python screenflow.py && python views.py && python classdiagram.py",
+    "diagrams": "python usecase.py && python erd.py && python screenflow.py && python views.py && python classdiagram.py && python patterns.py",
     "docs": "node make_requirements.js && node make_design.js",
     "report": "node make_ai_report.js",
-    "all": "npm run diagrams && npm run docs"
+    "all": "npm run diagrams && npm run docs && npm run deliverables && npm run testsheet && npm run report",
+    "deliverables": "node make_overview.js && node make_patterns.js && node make_result_report.js",
+    "testsheet": "python make_testsheet.py"
   },
   "dependencies": {
     "docx": "9.16.2"

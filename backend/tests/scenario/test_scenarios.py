@@ -163,8 +163,14 @@ def test_s03_real_sandbox_infinite_loop_and_file_access_are_contained(
     api: TestClient, world: World, login: Login
 ) -> None:
     """S-03(실제 샌드박스): 무한 루프는 시간 초과, 시스템 파일 쓰기는 막혀 런타임 오류."""
-    pytest.importorskip("docker")
+    docker = pytest.importorskip("docker")
     from app.infra.sandbox.docker_runner import DockerSandboxRunner
+
+    # 샌드박스 테스트(tests/sandbox)와 같이 Docker나 이미지가 없으면 실패가 아니라 건너뜁니다.
+    try:
+        docker.from_env().images.get("sw-final-sandbox:latest")
+    except Exception as exc:
+        pytest.skip(f"샌드박스를 사용할 수 없습니다: {exc}")
 
     container = _container(api)
     student = login("student01")
