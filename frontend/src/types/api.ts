@@ -215,6 +215,57 @@ export interface FullResultRead extends ResultBase {
   stderr: string | null;
 }
 
+// ───────── AI 피드백
+
+export type FeedbackStatus =
+  'PENDING' | 'VERIFIED' | 'NEEDS_REVIEW' | 'APPROVED' | 'REJECTED' | 'FALLBACK' | 'UNAVAILABLE';
+export type FeedbackSource = 'ai_verified' | 'ai_reviewed' | 'rule_based';
+
+export interface EvidenceRead {
+  type: 'log' | 'code' | 'test';
+  quote: string;
+  ref: string;
+}
+
+export interface FeedbackContentRead {
+  error_type: string;
+  root_cause: string;
+  evidence: EvidenceRead[];
+  hints: string[];
+  concepts: string[];
+}
+
+/** 학생용: 공개된 피드백 내용만 담깁니다(신뢰도·검증 내역 없음). */
+export interface FeedbackStudentRead {
+  state: 'published' | 'pending' | 'reviewing' | 'unavailable';
+  source: FeedbackSource | null;
+  content: FeedbackContentRead | null;
+}
+
+export interface VerificationCheck {
+  name: string;
+  passed: boolean;
+  detail: string;
+  metrics: Record<string, number>;
+}
+
+export interface FeedbackInstructorRead {
+  id: number;
+  version: number;
+  status: FeedbackStatus;
+  source: FeedbackSource | null;
+  model: string | null;
+  confidence: number | null;
+  content: Partial<FeedbackContentRead> & { confidence?: number };
+  verification: {
+    passed?: boolean;
+    checks?: VerificationCheck[];
+    route?: string;
+    attempts?: { model: string | null; failures: string[] }[];
+  } | null;
+  published_at: string | null;
+}
+
 interface SubmissionDetailBase extends SubmissionSummaryRead {
   source_code: string;
   compile_output: string | null;
@@ -226,11 +277,13 @@ interface SubmissionDetailBase extends SubmissionSummaryRead {
 export interface SubmissionStudentRead extends SubmissionDetailBase {
   view: 'student';
   results: (PublicResultRead | HiddenResultRead)[];
+  feedback: FeedbackStudentRead | null;
 }
 
 export interface SubmissionInstructorRead extends SubmissionDetailBase {
   view: 'instructor';
   results: FullResultRead[];
+  feedback: FeedbackInstructorRead | null;
 }
 
 export type SubmissionDetailRead = SubmissionStudentRead | SubmissionInstructorRead;

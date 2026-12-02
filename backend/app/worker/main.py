@@ -12,6 +12,7 @@ from types import FrameType
 from app.bootstrap import Container
 from app.config import get_settings
 from app.logging_config import setup_logging
+from app.services.feedback_service import FeedbackService
 from app.services.grading_service import GradingService
 
 logger = logging.getLogger(__name__)
@@ -20,10 +21,20 @@ RECOVER_EVERY_SECONDS = 60.0  # 멈춘 채점을 복구하는 주기
 
 
 class GradingWorker:
-    """대기 중인 제출이 있으면 쉬지 않고 채점하고, 없으면 poll_seconds만큼 기다립니다."""
+    """채점을 먼저 처리하고, 채점할 제출이 없을 때 AI 피드백을 하나씩 만듭니다.
 
-    def __init__(self, grading: GradingService, poll_seconds: float) -> None:
+    둘 다 없으면 poll_seconds만큼 기다립니다. 피드백 생성이 느리거나 실패해도
+    채점(점수)에는 영향을 주지 않습니다.
+    """
+
+    def __init__(
+        self,
+        grading: GradingService,
+        poll_seconds: float,
+        feedback: FeedbackService | None = None,
+    ) -> None:
         self._grading = grading
+        self._feedback = feedback
         self._poll_seconds = poll_seconds
         self._stop = threading.Event()
 
@@ -33,10 +44,28 @@ class GradingWorker:
     def run_once(self) -> bool:
         """제출 하나를 처리했으면 True. 오류가 나도 워커는 멈추지 않습니다."""
         try:
-            return self._grading.grade_next() is not None
+            graded = self._grading.grade_next()
         except Exception:
             logger.exception("grading loop error")
             return False
+        if graded is not None:
+            self._request_feedback(graded)
+            return True
+        if self._feedback is None:
+            return False
+        try:
+            return self._feedback.process_next() is not None
+        except Exception:
+            logger.exception("feedback loop error")
+            return False
+
+    def _request_feedback(self, submission_id: int) -> None:
+        if self._feedback is None:
+            return
+        try:
+            self._feedback.request(submission_id)
+        except Exception:
+            logger.exception("feedback request error submission_id=%d", submission_id)
 
     def run_forever(self) -> None:
         last_recover = float("-inf")  # 시작하자마자 한 번 복구합니다.
@@ -55,7 +84,11 @@ def main() -> None:
     settings = get_settings()
     setup_logging(settings.log_level)
     container = Container(settings)
-    worker = GradingWorker(container.grading_service(), settings.worker_poll_seconds)
+    worker = GradingWorker(
+        container.grading_service(),
+        settings.worker_poll_seconds,
+        feedback=container.feedback_service(),
+    )
 
     def _handle_stop(signum: int, _frame: FrameType | None) -> None:
         logger.info("worker stopping signal=%d", signum)
@@ -63,7 +96,12 @@ def main() -> None:
 
     signal.signal(signal.SIGTERM, _handle_stop)
     signal.signal(signal.SIGINT, _handle_stop)
-    logger.info("worker started env=%s grader=%s", settings.app_env, settings.grader)
+    logger.info(
+        "worker started env=%s grader=%s feedback=%s",
+        settings.app_env,
+        settings.grader,
+        type(container.feedback_generators()[0]).__name__,
+    )
     try:
         worker.run_forever()
     finally:

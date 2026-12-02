@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { getSubmission } from '../api/submissions';
+import { InstructorFeedback, StudentFeedback } from '../components/FeedbackPanel';
 import { QueryStatus } from '../components/QueryStatus';
 import type {
   FullResultRead,
@@ -19,6 +20,14 @@ import {
 export const POLL_INTERVAL_MS = 2000;
 
 type AnyResult = PublicResultRead | HiddenResultRead | FullResultRead;
+
+/** 피드백을 만드는 중이면 결과 화면을 계속 새로 고칩니다(교수 검토 대기는 제외). */
+function isFeedbackPending(detail: SubmissionDetailRead | undefined): boolean {
+  if (!detail?.feedback) return false;
+  return detail.view === 'student'
+    ? detail.feedback.state === 'pending'
+    : detail.feedback.status === 'PENDING';
+}
 
 function isPending(detail: SubmissionDetailRead | undefined): boolean {
   return detail?.status === 'QUEUED' || detail?.status === 'RUNNING';
@@ -66,7 +75,8 @@ export function SubmissionDetailPage() {
     queryFn: () => getSubmission(id),
     enabled: Number.isInteger(id) && id > 0,
     // 채점이 끝날 때까지만 주기적으로 다시 불러옵니다. 화면을 벗어나면 자동으로 멈춥니다.
-    refetchInterval: (q) => (isPending(q.state.data) ? POLL_INTERVAL_MS : false),
+    refetchInterval: (q) =>
+      isPending(q.state.data) || isFeedbackPending(q.state.data) ? POLL_INTERVAL_MS : false,
   });
   const detail = query.data;
 
@@ -139,6 +149,12 @@ export function SubmissionDetailPage() {
                 ))}
               </ul>
             </section>
+          )}
+          {detail.view === 'student' && detail.feedback && (
+            <StudentFeedback feedback={detail.feedback} />
+          )}
+          {detail.view === 'instructor' && detail.feedback && (
+            <InstructorFeedback feedback={detail.feedback} />
           )}
           <section className="card">
             <h2>제출한 코드</h2>

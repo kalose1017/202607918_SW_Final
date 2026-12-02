@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from app.domain.entities import Assignment, Course, Submission, User
+from app.domain.entities import Assignment, Course, Feedback, Submission, User
 from app.domain.enums import Language, Role, SubmissionStatus
 from app.domain.errors import ForbiddenError, NotFoundError, ValidationError
 from app.domain.ports import Clock, UnitOfWork
@@ -24,6 +24,7 @@ class SubmissionView:
     assignment: Assignment
     course: Course
     student: User | None = None
+    feedback: Feedback | None = None  # 가장 최근 피드백(상세 조회에서만 채움)
 
 
 class SubmissionService:
@@ -114,7 +115,8 @@ class SubmissionService:
                 course = uow.courses.get(assignment.course_id) if assignment else None
                 if assignment and course and can_view_course(uow, user, course):
                     student = uow.users.get(submission.student_id)
-                    return SubmissionView(submission, assignment, course, student)
+                    feedback = uow.feedbacks.latest_for_submission(submission_id)
+                    return SubmissionView(submission, assignment, course, student, feedback)
         raise NotFoundError("제출을 찾을 수 없습니다.", code="SUBMISSION_NOT_FOUND")
 
     @staticmethod

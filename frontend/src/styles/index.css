@@ -331,3 +331,24 @@ textarea:focus-visible {
 .pre-line {
   white-space: pre-line;
 }
+
+/* ───── 피드백 ───── */
+.evidence,
+.hints {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.evidence li {
+  margin: 0 0 8px;
+}
+
+.hints li {
+  margin: 0 0 6px;
+  line-height: 1.6;
+}
+
+h3.small {
+  margin: 12px 0 6px;
+  color: var(--navy);
+}

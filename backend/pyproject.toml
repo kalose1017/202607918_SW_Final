@@ -18,6 +18,7 @@ dependencies = [
     "bcrypt>=4.2",
     "python-multipart>=0.0.9",
     "docker>=7.1",
+    "anthropic>=2.15",
 ]
 
 [project.optional-dependencies]
@@ -53,7 +54,8 @@ known-third-party = ["alembic"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]  # 테스트에서는 assert와 더미 비밀번호 문자열을 허용합니다.
 "alembic/versions/*" = ["E501"]  # 자동 생성되는 마이그레이션의 긴 줄을 허용합니다.
-"seed/**" = ["S105", "S106", "E501"]  # 가상 샘플 비밀번호와 샘플 코드 문자열을 허용합니다.
+"seed/**" = ["S105", "S106", "E501"]
+"app/infra/ai/*" = ["E501"]  # 한국어 프롬프트·힌트 문장은 줄을 나누지 않습니다.  # 가상 샘플 비밀번호와 샘플 코드 문자열을 허용합니다.
 
 # ───────── mypy ─────────
 [tool.mypy]

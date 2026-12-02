@@ -19,6 +19,7 @@ from app.domain.entities import (
     User,
 )
 from app.domain.enums import FeedbackStatus, Language, Role, SubmissionStatus, Verdict
+from app.domain.feedback import FeedbackContext, GeneratedFeedback
 
 
 class UserRepository(Protocol):
@@ -185,6 +186,19 @@ class CodeRunner(Protocol):
     """
 
     def run(self, assignment: Assignment, language: Language, source_code: str) -> RunResult: ...
+
+
+# ───────────── AI 피드백 생성 ─────────────
+
+
+class FeedbackGenerator(Protocol):
+    """컨텍스트로 설계서 8.2 형식의 피드백 JSON을 만듭니다.
+
+    retry_notes에는 직전 시도가 검증에서 떨어진 이유가 들어 있습니다(재생성 시 반영).
+    실패하면 FeedbackGenerationError를 던집니다.
+    """
+
+    def generate(self, context: FeedbackContext, retry_notes: list[str]) -> GeneratedFeedback: ...
 
 
 # ───────────── 시간·보안 ─────────────

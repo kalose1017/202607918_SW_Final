@@ -3,11 +3,21 @@
 API 계층은 infra를 직접 import하지 않고 이 모듈을 통해서만 서비스를 얻습니다. (코딩 규칙 3.2)
 """
 
+import anthropic
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
-from app.domain.ports import Clock, CodeRunner, PasswordHasher, TokenService, UnitOfWork
+from app.domain.ports import (
+    Clock,
+    CodeRunner,
+    FeedbackGenerator,
+    PasswordHasher,
+    TokenService,
+    UnitOfWork,
+)
+from app.infra.ai.claude_generator import ClaudeFeedbackGenerator
+from app.infra.ai.rule_based import RuleBasedFeedbackGenerator
 from app.infra.clock import SystemClock
 from app.infra.db.engine import create_db_engine, create_session_factory
 from app.infra.db.uow import SqlAlchemyUnitOfWork
@@ -18,6 +28,8 @@ from app.services.admin_service import AdminService
 from app.services.assignment_service import AssignmentService
 from app.services.auth_service import AuthService
 from app.services.course_service import CourseService
+from app.services.feedback_service import FeedbackService
+from app.services.feedback_verifier import FeedbackVerifier
 from app.services.grading_service import GradingService
 from app.services.submission_service import SubmissionService
 
@@ -76,6 +88,36 @@ class Container:
             runner or self.code_runner(),
             self.clock,
             timeout_seconds=self.settings.grading_timeout_seconds,
+        )
+
+    def feedback_generators(self) -> tuple[FeedbackGenerator, FeedbackGenerator | None]:
+        """(주 생성기, 대체 생성기). Claude를 쓰면 규칙 기반 생성기가 대체 역할을 합니다."""
+        settings = self.settings
+        key = settings.anthropic_api_key
+        use_claude = settings.feedback_generator == "claude" or (
+            settings.feedback_generator == "auto" and key is not None and key.get_secret_value()
+        )
+        rule_based = RuleBasedFeedbackGenerator()
+        if not use_claude:
+            return rule_based, None
+        api_key = key.get_secret_value() if key is not None else None
+        claude = ClaudeFeedbackGenerator(
+            client_factory=lambda: anthropic.Anthropic(api_key=api_key, timeout=120.0),
+            model=settings.claude_model,
+            effort=settings.claude_effort,
+        )
+        return claude, rule_based
+
+    def feedback_service(self) -> FeedbackService:
+        primary, fallback = self.feedback_generators()
+        return FeedbackService(
+            self.uow,
+            primary,
+            FeedbackVerifier(),
+            self.clock,
+            fallback=fallback,
+            max_attempts=self.settings.feedback_max_attempts,
+            confidence_threshold=self.settings.feedback_confidence_threshold,
         )
 
     def close(self) -> None:

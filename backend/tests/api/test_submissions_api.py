@@ -167,3 +167,63 @@ def test_submit_rule_violations(api: TestClient, world: World, login: Login) -> 
     assert wrong_language.json()["error"]["code"] == "LANGUAGE_NOT_ALLOWED"
     assert empty.status_code == 422
     assert by_instructor.status_code == 403
+
+
+# ───────── AI 피드백 표시 (FR-15~19): 학생에게는 공개 가능한 피드백만
+
+
+def _grade_and_feedback(api: TestClient) -> None:
+    container: Container = api.app.state.container  # type: ignore[attr-defined]
+    graded = container.grading_service().grade_next()
+    assert graded is not None
+    feedback = container.feedback_service()
+    feedback.request(graded)
+    feedback.process_next()
+
+
+def test_published_feedback_is_shown_to_student_without_internal_details(
+    api: TestClient, world: World, login: Login
+) -> None:
+    submission_id = _submit(api, login("student01"), world.assignment_id, "class Main {").json()[
+        "id"
+    ]
+    _grade_and_feedback(api)
+
+    body = api.get(f"/api/submissions/{submission_id}", headers=login("student01")).json()
+
+    feedback = body["feedback"]
+    assert feedback["state"] == "published"
+    assert feedback["source"] == "rule_based"
+    assert feedback["content"]["error_type"] == "COMPILE_ERROR"
+    assert len(feedback["content"]["hints"]) == 3
+    assert "confidence" not in feedback["content"]
+    assert "verification" not in feedback
+
+
+def test_feedback_waiting_for_review_is_hidden_from_student_but_visible_to_instructor(
+    api: TestClient, world: World, login: Login
+) -> None:
+    # 오답(규칙 기반 신뢰도 0.5) → 교수 검토 대기
+    submission_id = _submit(api, login("student01"), world.assignment_id, "class Main {}").json()[
+        "id"
+    ]
+    _grade_and_feedback(api)
+
+    student = api.get(f"/api/submissions/{submission_id}", headers=login("student01")).json()
+    instructor = api.get(f"/api/submissions/{submission_id}", headers=login("prof01")).json()
+
+    assert student["feedback"] == {"state": "reviewing", "source": None, "content": None}
+    assert instructor["feedback"]["status"] == "NEEDS_REVIEW"
+    assert instructor["feedback"]["confidence"] == 0.5
+    assert instructor["feedback"]["verification"]["passed"] is True
+    assert instructor["feedback"]["content"]["error_type"] == "WRONG_ANSWER"
+
+
+def test_full_score_submission_has_no_feedback(api: TestClient, world: World, login: Login) -> None:
+    submission_id = _submit(api, login("student01"), world.assignment_id).json()["id"]
+    _grade_and_feedback(api)
+
+    body = api.get(f"/api/submissions/{submission_id}", headers=login("student01")).json()
+
+    assert body["score"] == 100.0
+    assert body["feedback"] is None
