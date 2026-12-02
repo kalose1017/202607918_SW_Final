@@ -4,7 +4,7 @@ const { P, H1, H2, H3, bullets, numbered, table, kv, img, caption, spacer, mono,
 
 const IMG = (f) => path.join(__dirname, "..", "img", f);
 const TITLE = "시스템 설계서";
-const SUB = "AI 기반 프로그래밍 실습 자동 채점·피드백 시스템";
+const SUB = "교육기관용 프로그래밍 실습 자동 채점 및 피드백 에이전트";
 
 // ───────── 아키텍처 스타일 평가 매트릭스 (점수 1~5) ─────────
 const criteria = [

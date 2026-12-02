@@ -6,7 +6,7 @@ const { P, H1, H2, bullets, table, spacer, pageBreak, section, cover, build } = 
 const D = require("./ai_report_data");
 
 const TITLE = "AI 활용 로그 및 검증 보고서";
-const SUB = "AI 기반 프로그래밍 실습 자동 채점·피드백 시스템";
+const SUB = "교육기관용 프로그래밍 실습 자동 채점 및 피드백 에이전트";
 const OUT = path.join(__dirname, "..", "docs", "AI_활용_로그_및_검증_보고서.docx");
 const LAND_MARGIN = 1134; // 가로 페이지 여백(2cm)
 const latest = D.revisions[D.revisions.length - 1];

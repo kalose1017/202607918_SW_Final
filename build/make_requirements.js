@@ -4,7 +4,7 @@ const { P, H1, H2, H3, bullets, numbered, table, kv, img, caption, spacer, pageB
 
 const IMG = (f) => path.join(__dirname, "..", "img", f);
 const TITLE = "요구사항 정의서";
-const SUB = "AI 기반 프로그래밍 실습 자동 채점·피드백 시스템";
+const SUB = "교육기관용 프로그래밍 실습 자동 채점 및 피드백 에이전트";
 
 // ───────────── 기능 요구사항 ─────────────
 // [ID, 구분, 요구사항명, 설명, 우선순위, 관련 UC]

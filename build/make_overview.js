@@ -12,7 +12,7 @@ const OUT = path.join(__dirname, "..", "docs", "과제_표지_개요서.docx");
 // 선택 과제 번호(과제 공고문 기준)
 const TASK_NO = "12";
 
-const s0 = cover(TITLE, "소프트웨어 공학 기말 프로젝트", [
+const s0 = cover(TITLE, SUB, [
   ["선택 과제 번호", TASK_NO],
   ["주제명", SUB],
   ["학번", "202607918"],
