@@ -1,6 +1,7 @@
 """교수 검토 워크플로 (FR-19 사람 확인, FR-21 처리 이력).
 
-- 검토 큐: 담당 과목의 NEEDS_REVIEW 피드백(관리자는 전체)
+- 검토 큐: 담당 과목의 NEEDS_REVIEW 피드백(관리자는 전체). 재채점으로 새 버전이 생기면
+  제출별 최신 버전만 보여 줍니다(이전 버전은 학생에게도 보이지 않으므로 검토할 필요가 없음).
 - 검토 상세: 코드·채점 결과·AI 피드백·검증 결과·이전 검토 이력
 - 검토 처리: 승인 / 수정 후 승인 / 반려. 처리 결과와 검토자·시각·의견을 이력으로 남깁니다.
   수정 승인한 내용도 형식 검사와 정답 유출 검사를 통과해야 공개됩니다.
@@ -43,6 +44,9 @@ class ReviewService:
         items: list[ReviewItem] = []
         with self._uow_factory() as uow:
             for feedback in uow.feedbacks.list_by_status(FeedbackStatus.NEEDS_REVIEW):
+                latest = uow.feedbacks.latest_for_submission(feedback.submission_id)
+                if latest is not None and latest.id != feedback.id:
+                    continue  # 재채점으로 대체된 이전 버전
                 item = self._load(uow, user, feedback, with_history=False)
                 if item is None:
                     continue

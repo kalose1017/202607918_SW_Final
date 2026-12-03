@@ -11,7 +11,7 @@ F_NAME, F_STEREO, F_MEMBER, F_MULT, F_REL = 12.5, 10, 10.6, 10.8, 10
 F_TITLE, F_ZONE = 17, 13
 
 PITCH = 0.34  # 멤버 한 줄 높이(좌표 단위)
-fig, ax = canvas((0, 39.4), (0.2, 32.0), scale=0.7)
+fig, ax = canvas((0, 39.4), (-1.6, 32.0), scale=0.7)
 B = {}
 
 # ───────── 클래스 명세 (요약형: 타입 생략, 핵심 멤버만) ─────────
@@ -30,18 +30,19 @@ SPEC = {
     "ReviewService": ([], ["+queue()", "+decide(feedback, decision)"], "service", None, False),
     "GradingWorker": (["-pollIntervalSec"], ["+run()", "+processNext()"], "service", None, False),
     "EvaluationService": ([], ["+runEval()", "+metrics()"], "service", None, False),
-    "GradingService": (["-runners"], ["+grade(submission)", "+computeScore(results)"], "service", None, False),
+    "GradingService": (["-runner"], ["+grade(submission)", "+computeScore(results)"], "service", None, False),
     "FeedbackService": ([], ["+createFeedback(sub)", "+publish(feedback)"], "service", None, False),
     "FeedbackVerifier": (["-threshold"], ["+verify(draft, ctx)"], "service", None, False),
-    "LanguageRunner": ([], ["+compile(src)", "+execute(input, limits)"], "iface", "interface", False),
+    "CodeRunner": ([], ["+run(assignment, lang, code)"], "iface", "interface", False),
     "FeedbackGenerator": ([], ["+generate(ctx)"], "iface", "interface", False),
     "VerificationRule": ([], ["+check(draft, ctx)"], "iface", "interface", False),
-    "JavaRunner": (["-image"], ["+compile()", "+execute()"], "service", None, False),
-    "GccRunner": (["-std"], ["+compile()", "+execute()"], "service", None, False),
+    "DockerSandboxRunner": (["-image", "-cpus"], ["+run()"], "service", None, False),
+    "FakeCodeRunner": ([], ["+run()"], "service", None, False),
     "ClaudeFeedbackGenerator": (["-model"], ["+generate()"], "service", None, False),
+    "GeminiFeedbackGenerator": (["-model"], ["+generate()"], "service", None, False),
     "RuleBasedFeedbackGenerator": (["-templates"], ["+generate()"], "service", None, False),
-    "EvidenceMatchRule": ([], ["+check()"], "service", None, False),
-    "LeakageRule": (["-similarityLimit"], ["+check()"], "service", None, False),
+    "EvidenceRule": ([], ["+check()"], "service", None, False),
+    "LeakRule": ([], ["+check()"], "service", None, False),
 }
 
 
@@ -172,8 +173,9 @@ yR5 = yR4 - H("Review") - 1.5
 yA = 30.0
 yB = yA - max(H("GradingWorker"), H("EvaluationService")) - 1.5
 yC = yB - max(H("GradingService"), H("FeedbackService"), H("FeedbackVerifier")) - 1.7
-yD = yC - H("LanguageRunner") - 1.2
-yE = yD - H("JavaRunner") - 0.9
+yD = yC - H("CodeRunner") - 1.2
+yE = yD - H("DockerSandboxRunner") - 0.9
+yF = yE - H("GeminiFeedbackGenerator") - 0.9
 
 ax.text(39.0, 31.4, "클래스 다이어그램 — AI 기반 프로그래밍 실습 자동 채점·피드백 시스템", ha="right", va="center",
         fontsize=F_TITLE, weight="bold", color=C["navy"])
@@ -198,15 +200,16 @@ cls("EvaluationService", R3, yA)
 cls("GradingService", R1, yB)
 cls("FeedbackService", R2, yB)
 cls("FeedbackVerifier", R3, yB)
-cls("LanguageRunner", R1, yC)
+cls("CodeRunner", R1, yC)
 cls("FeedbackGenerator", R2, yC)
 cls("VerificationRule", R3, yC)
-cls("JavaRunner", R1, yD)
-cls("GccRunner", R1, yE)
+cls("DockerSandboxRunner", R1, yD)
+cls("FakeCodeRunner", R1, yE)
 cls("ClaudeFeedbackGenerator", R2, yD)
-cls("RuleBasedFeedbackGenerator", R2, yE)
-cls("EvidenceMatchRule", R3, yD)
-cls("LeakageRule", R3, yE)
+cls("GeminiFeedbackGenerator", R2, yE)
+cls("RuleBasedFeedbackGenerator", R2, yF)
+cls("EvidenceRule", R3, yD)
+cls("LeakRule", R3, yE)
 
 # ═════════════════════════ 관계 ═════════════════════════
 # 상속
@@ -245,7 +248,7 @@ tag(ax, (X[1] + 4.4 + X[3]) / 2 + 0.5, y2 + 0.45, "채점 결과", size=F_REL, c
 tag(ax, xa + 1.4, (y1 + yR2 - H("Assignment")) / 2, "대상 과제", size=F_REL, color=C["gray"], style="italic")
 
 # 서비스 영역 연관·집합
-rel("assoc", [Bt("GradingService"), T("LanguageRunner")], "1", "1..*")
+rel("assoc", [Bt("GradingService"), T("CodeRunner")], "1", "1")
 rel("assoc", [Bt("FeedbackService"), T("FeedbackGenerator")], "1", "1")
 yv = yB - 1.0
 rel("assoc", [Rt("FeedbackService", yv), Lf("FeedbackVerifier", yv)], "1", "1")
@@ -258,11 +261,12 @@ rel("depend", [Lf("EvaluationService", yA - 1.0), (R2 + 3.0, yA - 1.0), (R2 + 3.
 rel("depend", [T("ReviewService"), Bt("Review")])
 
 # 실체화
-for child, parent, trunk in [("JavaRunner", "LanguageRunner", R1 - 0.6), ("GccRunner", "LanguageRunner", R1 - 0.6),
+for child, parent, trunk in [("DockerSandboxRunner", "CodeRunner", R1 - 0.6), ("FakeCodeRunner", "CodeRunner", R1 - 0.6),
                              ("ClaudeFeedbackGenerator", "FeedbackGenerator", R2 - 0.6),
+                             ("GeminiFeedbackGenerator", "FeedbackGenerator", R2 - 0.6),
                              ("RuleBasedFeedbackGenerator", "FeedbackGenerator", R2 - 0.6),
-                             ("EvidenceMatchRule", "VerificationRule", R3 - 0.6),
-                             ("LeakageRule", "VerificationRule", R3 - 0.6)]:
+                             ("EvidenceRule", "VerificationRule", R3 - 0.6),
+                             ("LeakRule", "VerificationRule", R3 - 0.6)]:
     yc, yp = ymid(child), ymid(parent)
     rel("realize", [(B[child][0], yc), (trunk, yc), (trunk, yp), (B[parent][0], yp)])
 
@@ -291,18 +295,18 @@ nb_bot = 2.1
 ax.add_patch(Rectangle((0.5, nb_bot), 21.2, nb_top - nb_bot, fc=C["gray_l"], ec=C["gray"], lw=1.3, zorder=1))
 ax.text(0.8, nb_top - 0.5, "설계 포인트", fontsize=F_ZONE, weight="bold", color=C["navy"], va="center")
 notes = [
-    "점수는 TestResult 합산(결정론적)으로만 산정하고, Claude는 설명 생성에만 사용합니다.",
+    "점수는 TestResult 합산(결정론적)으로만 산정하고, 생성형 AI(Gemini·Claude)는 설명 생성에만 사용합니다.",
     "생성·검증이 반복 실패하면 RuleBasedFeedbackGenerator로 폴백합니다 (치환 가능성).",
-    "FeedbackVerifier는 VerificationRule 목록(근거 대조·정답 유출)을 순회해 결과를 집계합니다.",
+    "FeedbackVerifier는 VerificationRule 목록(형식·진단·근거 대조·정답 유출)을 순회해 결과를 집계합니다.",
     "검토 대상 Feedback만 Review(사람 확인)를 거쳐 승인되면 공개됩니다.",
-    "새 언어는 LanguageRunner, 새 검증 규칙은 VerificationRule 구현체를 추가해 확장합니다.",
+    "새 실행기는 CodeRunner, 새 검증 규칙은 VerificationRule 구현체를 추가해 확장합니다.",
 ]
 for i, n in enumerate(notes):
     ax.text(0.8, nb_top - 1.25 - i * 0.62, "• " + n, fontsize=10.6, color=C["ink"], va="center")
 
 # ═════════════════════════ SOLID 점검표 ═════════════════════════
 tx = R1 - 0.6
-ty = yE - H("GccRunner") - 1.4
+ty = yF - H("RuleBasedFeedbackGenerator") - 1.4
 cw = [2.7, 10.5, 2.3]
 tw = sum(cw)
 ax.text(tx, ty + 0.55, "SOLID 원칙 점검표", fontsize=14, weight="bold", color=C["navy"], va="center")
@@ -313,13 +317,13 @@ solid = [
     ("S", "단일 책임\n(SRP)",
      "채점(GradingService), 피드백(FeedbackService), 검증(FeedbackVerifier), 검토(ReviewService), 평가(EvaluationService)를 서비스별로 분리했습니다.", "충족"),
     ("O", "개방-폐쇄\n(OCP)",
-     "새 언어는 LanguageRunner, 새 검증 규칙은 VerificationRule 구현체를 추가하며 기존 서비스는 수정하지 않습니다.", "충족"),
+     "새 실행기는 CodeRunner, 새 AI는 FeedbackGenerator, 새 검증 규칙은 VerificationRule 구현체를 추가하며 기존 서비스는 수정하지 않습니다.", "충족"),
     ("L", "리스코프 치환\n(LSP)",
-     "JavaRunner와 GccRunner, ClaudeFeedbackGenerator와 RuleBasedFeedbackGenerator는 같은 규약을 지켜 서로 치환됩니다.", "충족"),
+     "DockerSandboxRunner와 FakeCodeRunner, Claude·Gemini·RuleBased 생성기는 같은 규약을 지켜 서로 치환됩니다.", "충족"),
     ("I", "인터페이스 분리\n(ISP)",
-     "LanguageRunner, FeedbackGenerator, VerificationRule을 역할별 소형 인터페이스로 나눠 불필요한 의존이 없습니다.", "충족"),
+     "CodeRunner, FeedbackGenerator, VerificationRule을 역할별 소형 인터페이스로 나눠 불필요한 의존이 없습니다.", "충족"),
     ("D", "의존성 역전\n(DIP)",
-     "서비스는 인터페이스에 의존하고 구현체는 FastAPI Depends로 주입합니다. 테스트에서는 Fake로 대체합니다.", "충족"),
+     "서비스는 domain/ports.py의 포트에 의존하고, 구현체는 Composition Root(app/bootstrap.py)에서 조립해 주입합니다. import-linter로 강제합니다.", "충족"),
 ]
 rh = 1.85
 for i, (letter, nm, desc, res) in enumerate(solid):
@@ -334,8 +338,8 @@ for i, (letter, nm, desc, res) in enumerate(solid):
             ha="center", va="center", zorder=4)
 bottom = ty - 0.8 - len(solid) * rh
 ax.text(tx, bottom - 0.3,
-        textwrap.fill("※ 설계 단계 점검 결과이며, 구현 후 코드 리뷰와 정적 분석으로 재점검합니다. "
-                      "개선 메모: GccRunner는 C/C++를 함께 처리하므로 옵션이 늘면 분리합니다.", 66),
+        textwrap.fill("※ 구현 후 코드 기준으로 재점검한 결과입니다(ruff·mypy·import-linter 통과). "
+                      "개선 메모: 언어별 컴파일·실행 명령은 sandbox/judge.py에 모여 있어 언어가 늘면 분리합니다.", 66),
         fontsize=10, color=C["gray"], va="top", linespacing=1.4)
 
 save(fig, os.path.join(DOCS, "클래스_다이어그램.png"))

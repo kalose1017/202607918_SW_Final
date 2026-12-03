@@ -143,6 +143,8 @@ CASES = [
      "services.test_review_and_stats_service::test_reject_hides_feedback_and_second_review_conflicts"),
     ("FR-19", "사람 확인(검토)", "예외", "다른 과목 교수의 검토", "타 과목 교수", "보이지 않음(404)",
      "api.test_reviews_api::test_other_instructor_gets_404"),
+    ("FR-19", "사람 확인(검토)", "예외", "재채점으로 같은 제출에 피드백 새 버전이 생김", "이전 버전·새 버전 모두 검토 대기", "검토 큐에는 최신 버전만 표시(중복 없음)",
+     "services.test_review_and_stats_service::test_queue_hides_versions_superseded_by_regrade"),
     ("FR-20", "피드백 열람", "정상", "공개된 피드백을 내부 정보 없이 표시", "VERIFIED 피드백", "원인·힌트·근거, 신뢰도·검증 내역 없음",
      "api.test_submissions_api::test_published_feedback_is_shown_to_student_without_internal_details"),
     ("FR-20", "피드백 열람", "예외", "검토 대기 피드백은 학생에게 숨김", "NEEDS_REVIEW", "학생은 안내만, 교수는 내용",
@@ -205,4 +207,5 @@ DEFECTS = [
     ("ERR-51", "12-02 22:53", "AI 기능 개선", "FR-16, NFR-05", "Java 예외의 '<local1>'을 변형해 인용(근거 실패 2건)", "디버그 정보 없이 컴파일", "javac -g 적용", "정확도 측정", "해결", "sandbox.test_sandbox_external::test_eval_variant_matches_label_and_evidence"),
     ("ERR-52", "12-02 22:53", "AI 기능 개선", "FR-16, NFR-05", "히든 테스트 표시 줄·판정 기호를 근거로 인용(3건)", "프롬프트의 테스트 결과 표시가 모호함", "프롬프트 fb-v3, 근거 인용 92.3% → 95.4%", "정확도 측정", "해결", "infra.test_feedback_generators::test_claude_prompt_has_student_view_only"),
     ("ERR-54", "12-03 07:57", "테스트 결과표 작성", "NFR-01", "Docker가 꺼져 있으면 시나리오 S-03(실제 샌드박스)이 건너뛰지 않고 실패", "다른 샌드박스 테스트와 달리 Docker 연결 확인이 없음", "Docker·이미지가 없으면 건너뛰도록 확인 추가", "전체 테스트 실행", "해결", "scenario.test_scenarios::test_s03_real_sandbox_infinite_loop_and_file_access_are_contained"),
+    ("ERR-62", "12-03 18:58", "최종 동작 점검", "FR-19", "교수 검토 큐에 같은 제출이 두 번씩 표시(예: student02 1회차)", "재채점으로 피드백 새 버전이 생겨도 이전 NEEDS_REVIEW 버전을 큐에서 거르지 않음", "큐에는 제출별 최신 버전만 표시, 회귀 테스트 추가(수정 전 실패 확인)", "브라우저 화면 확인, pytest", "해결", "services.test_review_and_stats_service::test_queue_hides_versions_superseded_by_regrade"),
 ]

@@ -1,0 +1,12 @@
+{
+  "name": "sw-final-demo",
+  "private": true,
+  "type": "module",
+  "description": "3분 시연 영상용 자동 시연 스크립트",
+  "scripts": {
+    "demo": "node run-demo.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.49.1"
+  }
+}

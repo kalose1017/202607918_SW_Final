@@ -72,6 +72,26 @@ def test_queue_shows_pending_feedback_to_course_instructor_only(
         reviews.queue(world.student1)
 
 
+def test_queue_hides_versions_superseded_by_regrade(
+    reviews: ReviewService,
+    world: World,
+    pending_feedback: int,
+    uow_factory: Callable[[], UnitOfWork],
+    clock: FixedClock,
+) -> None:
+    """재채점으로 같은 제출에 새 피드백 버전이 생기면 큐에는 최신 버전만 남습니다."""
+    with uow_factory() as uow:
+        old = uow.feedbacks.get(pending_feedback)
+        assert old is not None
+        submission_id = old.submission_id
+    feedback = FeedbackService(uow_factory, RuleBasedFeedbackGenerator(), FeedbackVerifier(), clock)
+    newer = feedback.request(submission_id)
+    feedback.process_next()
+
+    assert newer is not None and newer != pending_feedback
+    assert [i.feedback.id for i in reviews.queue(world.prof1)] == [newer]
+
+
 def test_approve_publishes_and_records_history(
     reviews: ReviewService, world: World, pending_feedback: int
 ) -> None:
