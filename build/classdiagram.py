@@ -11,7 +11,7 @@ F_NAME, F_STEREO, F_MEMBER, F_MULT, F_REL = 12.5, 10, 10.6, 10.8, 10
 F_TITLE, F_ZONE = 17, 13
 
 PITCH = 0.34  # 멤버 한 줄 높이(좌표 단위)
-fig, ax = canvas((0, 39.4), (-1.6, 32.0), scale=0.7)
+fig, ax = canvas((0, 39.4), (-1.8, 32.0), scale=0.7)
 B = {}
 
 # ───────── 클래스 명세 (요약형: 타입 생략, 핵심 멤버만) ─────────
@@ -304,6 +304,27 @@ notes = [
 for i, n in enumerate(notes):
     ax.text(0.8, nb_top - 1.25 - i * 0.62, "• " + n, fontsize=10.6, color=C["ink"], va="center")
 
+# ═════════════════════════ SOLID 위반 의심 지점과 개선 ═════════════════════════
+vb_top = nb_bot - 0.5
+vb_bot = -1.4
+ax.add_patch(Rectangle((0.5, vb_bot), 21.2, vb_top - vb_bot, fc="white", ec=C["navy"], lw=1.5, zorder=1))
+ax.text(0.8, vb_top - 0.45, "SOLID 위반 의심 지점과 개선", fontsize=F_ZONE, weight="bold", color=C["navy"], va="center")
+viol = [
+    ("① SRP·OCP (개선 완료)",
+     "위반 의심: ClaudeFeedbackGenerator가 API 호출과 프롬프트 작성을 함께 맡아, Gemini 생성기를 추가하면 프롬프트 코드를 복사해야 했습니다. "
+     "개선(커밋 01b7da3): 프롬프트를 공용 모듈 prompt.py로 분리하고 생성기는 API 호출만 맡도록 했습니다. "
+     "효과: 이후 프롬프트 개선(fb-v3)은 prompt.py 한 곳만 고쳤고 두 생성기는 수정하지 않았습니다."),
+    ("② OCP (개선 방향)",
+     "위반 의심: sandbox/judge.py의 run_command가 언어별 조건문을 가져 새 언어를 추가하면 함수를 고쳐야 합니다. "
+     "개선 방향: 소스 파일·컴파일 명령처럼 실행 명령도 언어별 설정 표로 옮깁니다(언어 3개라 현재는 유지)."),
+]
+yy = vb_top - 1.05
+for head, body in viol:
+    ax.text(0.8, yy, head, fontsize=10.8, weight="bold", color=C["teal"], va="top")
+    wrapped = textwrap.fill(body, 118, break_long_words=False)
+    ax.text(4.6, yy, wrapped, fontsize=10, color=C["ink"], va="top", linespacing=1.35)
+    yy -= 0.42 * len(wrapped.splitlines()) + 0.35
+
 # ═════════════════════════ SOLID 점검표 ═════════════════════════
 tx = R1 - 0.6
 ty = yF - H("RuleBasedFeedbackGenerator") - 1.4
@@ -315,7 +336,7 @@ for x0, t in zip([tx, tx + cw[0], tx + cw[0] + cw[1]], ["원칙", "적용 위치
     ax.text(x0 + 0.2, ty - 0.4, t, color="white", fontsize=11.5, weight="bold", va="center", zorder=4)
 solid = [
     ("S", "단일 책임\n(SRP)",
-     "채점(GradingService), 피드백(FeedbackService), 검증(FeedbackVerifier), 검토(ReviewService), 평가(EvaluationService)를 서비스별로 분리했습니다.", "충족"),
+     "채점(GradingService), 피드백(FeedbackService), 검증(FeedbackVerifier), 검토(ReviewService), 평가(EvaluationService)를 서비스별로 분리했습니다. 생성기의 프롬프트 작성 책임은 prompt.py로 분리했습니다(왼쪽 아래 ①).", "개선 후\n충족"),
     ("O", "개방-폐쇄\n(OCP)",
      "새 실행기는 CodeRunner, 새 AI는 FeedbackGenerator, 새 검증 규칙은 VerificationRule 구현체를 추가하며 기존 서비스는 수정하지 않습니다.", "충족"),
     ("L", "리스코프 치환\n(LSP)",

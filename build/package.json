@@ -8,7 +8,7 @@
     "docs": "node make_requirements.js && node make_design.js",
     "report": "node make_ai_report.js",
     "all": "npm run diagrams && npm run docs && npm run deliverables && npm run testsheet && npm run report",
-    "deliverables": "node make_overview.js && node make_patterns.js && node make_result_report.js",
+    "deliverables": "node make_overview.js && node make_patterns.js && node make_result_report.js && node make_checklist.js",
     "testsheet": "python make_testsheet.py"
   },
   "dependencies": {
